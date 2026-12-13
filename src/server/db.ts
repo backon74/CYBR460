@@ -17,8 +17,8 @@ interface Driver extends Q {
 }
 
 declare global {
-  var __atriumDb: Promise<Driver> | undefined;
-  var __atriumSchemaReady: Promise<void> | undefined;
+  var __srasDb: Promise<Driver> | undefined;
+  var __srasSchemaReady: Promise<void> | undefined;
 }
 
 async function neonDriver(url: string): Promise<Driver> {
@@ -55,7 +55,7 @@ async function neonDriver(url: string): Promise<Driver> {
 
 async function pgliteDriver(): Promise<Driver> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const dir = process.env.PGLITE_DIR ?? (process.env.VERCEL ? "/tmp/atrium-pglite" : "./.data/pglite");
+  const dir = process.env.PGLITE_DIR ?? (process.env.VERCEL ? "/tmp/sras-pglite" : "./.data/pglite");
   if (dir !== "memory") (await import("node:fs")).mkdirSync(dir, { recursive: true });
   const db = dir === "memory" ? new PGlite() : new PGlite(dir);
   await db.waitReady;
@@ -79,23 +79,23 @@ async function pgliteDriver(): Promise<Driver> {
 }
 
 export function driver(): Promise<Driver> {
-  if (!globalThis.__atriumDb) {
+  if (!globalThis.__srasDb) {
     const url = process.env.DATABASE_URL;
-    globalThis.__atriumDb = url ? neonDriver(url) : pgliteDriver();
+    globalThis.__srasDb = url ? neonDriver(url) : pgliteDriver();
   }
-  return globalThis.__atriumDb;
+  return globalThis.__srasDb;
 }
 
 /** Ensures the schema exists (idempotent). Production also runs it at build time via scripts/setup-db.ts. */
 export async function ready(): Promise<Driver> {
   const d = await driver();
-  if (!globalThis.__atriumSchemaReady) {
-    globalThis.__atriumSchemaReady = (async () => {
+  if (!globalThis.__srasSchemaReady) {
+    globalThis.__srasSchemaReady = (async () => {
       const rows = await d.query<{ ok: boolean }>("SELECT to_regclass('audit.events') IS NOT NULL AS ok");
       if (!rows[0]?.ok) await applySchema(d);
     })();
   }
-  await globalThis.__atriumSchemaReady;
+  await globalThis.__srasSchemaReady;
   return d;
 }
 

@@ -7,18 +7,18 @@ export const metadata: Metadata = { title: "Demo guide" };
 const ACCOUNTS: { who: string; role: string; users: [string, string][] }[] = [
   { who: "Dr. Syeda Samar Batool Shirazi", role: "Advisor, plus registrar and auditor demo logins", users: [["syeda.advisor", "Advisor"], ["syeda.registrar", "Registrar"], ["syeda.auditor", "Security & data protection"]] },
   { who: "Test accounts", role: "One per role, safe to use for anything", users: [["student.test", "Student"], ["advisor.test", "Advisor"], ["registrar.test", "Registrar"], ["auditor.test", "Security & data protection"], ["omar.test", "Advisor and registrar (separation of duties)"]] },
-  { who: "Project team", role: "Registrar, auditor and two students", users: [["hamza.a", "Registrar"], ["hana.w", "Security & data protection"], ["wasan.a", "Student"], ["salman.s", "Student"]] },
-  { who: "Classmates", role: "Students, first name and last initial", users: [["ghadah.a", "Student"], ["daniah.a", "Student"], ["saleh.a", "Student"]] },
+  { who: "Project team", role: "Registrar, auditor and two students", users: [["hamza.test", "Registrar"], ["hana.test", "Security & data protection"], ["wasan.test", "Student"], ["salman.test", "Student"]] },
+  { who: "Classmates", role: "Students (shown as first name and last initial)", users: [["ghadah.test", "Student"], ["daniah.test", "Student"], ["saleh.test", "Student"]] },
 ];
 
 const STEPS: { title: string; who: string; body: string; req: string }[] = [
   { title: "Sign in with two-step verification", who: "Any account", body: "The first sign-in shows a QR code for an authenticator app; later sign-ins ask for the 6-digit code. No app with you? For this demo, 000000 is accepted at every code prompt. Five wrong passwords lock that username for five minutes.", req: "SR05" },
   { title: "Try to open someone else's record", who: "student.test", body: "Open My record, then change the ID at the end of the address (for example /app/students/S24000587). The server refuses, shows nothing about that student, and logs the attempt.", req: "SR01, T01" },
   { title: "Propose a grade correction", who: "advisor.test or syeda.advisor", body: "Open an advisee from Overview, choose Correct on a graded course, pick a grade and write a justification. Advisors have no way to change a grade directly.", req: "SR02, SR03" },
-  { title: "Approve it as the registrar", who: "registrar.test or syeda.registrar", body: "Under Corrections, approve the request. The approval asks for a fresh authenticator code even though you are signed in. Then sign in as the student to see the new grade and its history.", req: "SR03, SR08" },
+  { title: "Approve it as the registrar", who: "registrar.test or syeda.registrar", body: "A notification chimes when the request arrives. Approve it with a fresh code. The advisor and the student are notified instantly, and the student sees a \"your grade has changed\" pop-up (also at their next sign-in).", req: "SR03, SR08" },
   { title: "Watch separation of duties hold", who: "omar.test", body: "Dr. Omar Haddad is both advisor and registrar. In Corrections, switch to Registrar queue and try to approve his own pending request for Isa M. The server refuses.", req: "SR03, ARF-03" },
-  { title: "Trigger and review an alert", who: "student.test, then auditor.test", body: "As a student, open five other students' records. As the auditor, the Overview shows a HIGH alert with an escalation record. Verify the audit chain, then simulate an edited event to see it detected.", req: "SR04, SR09" },
-  { title: "Break a dependency on purpose", who: "auditor.test", body: "In Resilience lab, put the identity provider into outage or forged-token mode and try to sign in from a private window. Sign-in fails closed. Faults switch off by themselves after two minutes.", req: "SR07, T07" },
+  { title: "Trigger and review an alert", who: "student.test, then auditor.test", body: "As a student, open five other students' records. The auditor hears an alarm and sees a HIGH alert on the Security console. Then press Check the log, and Pretend it was edited to see tampering caught.", req: "SR04, SR09" },
+  { title: "Break a dependency on purpose", who: "auditor.test", body: "On the Security console, step 3, break the sign-in service (for example Send a fake pass) and try to sign in from a private window. Nobody gets in. The switch turns itself off after two minutes.", req: "SR07, T07" },
 ];
 
 export default function Guide() {
@@ -29,7 +29,7 @@ export default function Guide() {
         <Link href="/login" className="rounded-full bg-ink px-4 py-2 text-[13.5px] font-medium text-white">Sign in</Link>
       </header>
       <section className="rise mt-12 max-w-[680px]">
-        <h1 className="font-display text-[46px] leading-[1.03] sm:text-[60px]">A walk through Atrium in seven steps.</h1>
+        <h1 className="font-display text-[46px] leading-[1.03] sm:text-[60px]">A walk through SRAS in seven steps.</h1>
         <p className="mt-5 text-[16px] leading-relaxed text-ink-2">
           Every account below uses the password the team shared with you. Grades, phone numbers, e-mail addresses and audit events are synthetic; classmates&apos; names are used with their agreement.
         </p>

@@ -12,6 +12,7 @@ export const ROUTES = {
   "auth.mfa.enroll": { roles: "public" },
   "auth.logout": { roles: "any" },
   "me": { roles: "any" },
+  "notifications": { roles: "any" },
   "record.read": { roles: ["student", "advisor", "registrar"] },
   "advisees.list": { roles: ["advisor"] },
   "notes.list": { roles: ["advisor"] },

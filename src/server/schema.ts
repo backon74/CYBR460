@@ -106,6 +106,10 @@ export const SCHEMA_SQL: string[] = [
      mode text NOT NULL, set_by text NOT NULL, expires_at timestamptz NOT NULL)`,
 
   `CREATE TABLE IF NOT EXISTS ops.meta (key text PRIMARY KEY, value text NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS ops.notifications (
+     id bigserial PRIMARY KEY, user_id text NOT NULL, kind text NOT NULL, title text NOT NULL, body text NOT NULL,
+     data jsonb NOT NULL DEFAULT '{}'::jsonb, created_at timestamptz NOT NULL DEFAULT now(), read_at timestamptz)`,
+  `CREATE INDEX IF NOT EXISTS notifications_user ON ops.notifications (user_id, created_at DESC)`,
 
   // ---- Integrity controls enforced by the database itself (defence in depth, SR04 / SR08) ----
   `CREATE OR REPLACE FUNCTION audit.block_mutation() RETURNS trigger LANGUAGE plpgsql AS $$

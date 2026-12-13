@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight, GraduationCap, MapPin } from "lucide-react";
 import {
-  AREA_LABEL, CALENDAR, COURSES, CURRENT_TERM, DAYS, DEGREE_CREDITS, MEETINGS, remainingPlan, shortTerm, todayISO,
+  AREA_LABEL, CALENDAR, COURSES, CURRENT_TERM, DAYS, DEGREE_CREDITS, MEETINGS, fmtCode, remainingPlan, shortTerm, todayISO,
   type Area, type CalKind,
 } from "@/lib/catalog";
 import { Badge, Card, CardHead, Mono } from "./ui";
@@ -37,7 +37,8 @@ export function useAcademics(enrollments: Enrollment[] | undefined) {
     });
     const earned = rows.filter((r) => r.grade && r.grade !== "F").reduce((s, r) => s + r.credits, 0);
     const inProgress = rows.filter((r) => !r.grade).reduce((s, r) => s + r.credits, 0);
-    const plan = remainingPlan(new Set(rows.map((r) => r.course_code)));
+    const plan = remainingPlan(new Set(rows.filter((r) => r.grade && r.grade !== "F").map((r) => r.course_code)), new Set(rows.filter((r) => !r.grade).map((r) => r.course_code)));
+    const failed = rows.filter((r) => r.grade === "F");
     const remaining = Math.max(0, DEGREE_CREDITS - earned - inProgress);
     const graduation = plan.length ? plan[plan.length - 1].term : CURRENT_TERM;
     const areas = (Object.keys(AREA_LABEL) as Area[]).map((a) => {
@@ -48,7 +49,7 @@ export function useAcademics(enrollments: Enrollment[] | undefined) {
       return { area: a, total, done, now };
     });
     const current = rows.filter((r) => r.term === CURRENT_TERM);
-    return { byTerm, earned, inProgress, remaining, plan, graduation, areas, current, cumulative: gpa(rows) };
+    return { byTerm, earned, inProgress, remaining, plan, graduation, areas, current, failed, cumulative: gpa(rows) };
   }, [enrollments]);
 }
 export type Academics = ReturnType<typeof useAcademics>;
@@ -170,7 +171,7 @@ export function DegreeProgress({ a, compact }: { a: Academics; compact?: boolean
 export function GraduationPlan({ a }: { a: Academics }) {
   return (
     <Card>
-      <CardHead title="Path to graduation" hint="Courses still needed, placed in the terms your study plan recommends. Registration for Spring 2027 is open." />
+      <CardHead title="Path to graduation" hint={a.failed.length ? `Courses still needed, including ${a.failed.length} to retake after an F.` : "Courses still needed, placed in the terms the study plan recommends."} />
       {a.plan.length === 0 ? (
         <p className="text-[13.5px] text-ink-3">Everything else is in progress this term.</p>
       ) : (
@@ -184,9 +185,10 @@ export function GraduationPlan({ a }: { a: Academics }) {
               </div>
               <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
                 {t.courses.map((c) => (
-                  <li key={c.code} className="flex items-center gap-2.5 rounded-xl border border-line bg-white px-3 py-2">
-                    <Mono className="w-[62px] shrink-0">{c.code}</Mono>
+                  <li key={c.code} className={clsx("flex items-center gap-2.5 rounded-xl border px-3 py-2", a.failed.some((f) => f.course_code === c.code) ? "border-seal/30 bg-seal-soft/60" : "border-line bg-white")}>
+                    <Mono className="w-[70px] shrink-0">{fmtCode(c.code)}</Mono>
                     <span className="min-w-0 truncate text-[13.5px]">{c.title}</span>
+                    {a.failed.some((f) => f.course_code === c.code) && <span className="ml-auto shrink-0 text-[11.5px] font-medium text-seal">Retake</span>}
                   </li>
                 ))}
               </ul>
@@ -211,7 +213,7 @@ export function Timetable({ courses }: { courses: Enrollment[] }) {
   const items = courses.filter((c) => MEETINGS[c.course_code]);
   return (
     <Card>
-      <CardHead title="Weekly schedule" hint={`${CURRENT_TERM}, Sunday to Thursday. Classes have ended; see final exams below.`} />
+      <CardHead title="Weekly schedule" hint={`${CURRENT_TERM}, Sunday to Thursday. Last day of classes is 15 December.`} />
       <div className="overflow-x-auto">
         <div className="grid min-w-[560px] grid-cols-[44px_repeat(5,1fr)]">
           <div />
@@ -237,7 +239,7 @@ export function Timetable({ courses }: { courses: Enrollment[] }) {
                     className={clsx("absolute inset-x-1 overflow-hidden rounded-xl border px-2 py-1.5", toneFor(c.course_code))}
                     style={{ top: ((toMin(m.start) - start) / 60) * rowH + 2, height: ((toMin(m.end) - toMin(m.start)) / 60) * rowH - 4 }}
                   >
-                    <p className="font-mono text-[11px] font-semibold">{c.course_code}</p>
+                    <p className="font-mono text-[11px] font-semibold">{fmtCode(c.course_code)}</p>
                     <p className="truncate text-[11px] opacity-80">{m.start} {m.room}</p>
                   </div>
                 );
@@ -263,7 +265,7 @@ export function ExamList({ courses }: { courses: Enrollment[] }) {
   };
   return (
     <Card>
-      <CardHead title="Final exams" hint="Bring your university ID. Seats are assigned at the door." />
+      <CardHead title="Final exams" hint="Fall 2026 exam schedule. Bring your university ID." />
       <ul className="space-y-2">
         {exams.map(({ c, m, d }) => {
           const l = label(d);
@@ -275,7 +277,7 @@ export function ExamList({ courses }: { courses: Enrollment[] }) {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[14px] font-medium">{c.title}</p>
-                <p className="flex items-center gap-1 text-[12px] text-ink-3"><span className="font-mono">{c.course_code}</span> at {m.exam.slice(11)}<MapPin className="ml-1.5 size-3" />{m.room}</p>
+                <p className="flex flex-wrap items-center gap-1 text-[12px] text-ink-3"><span className="font-mono">{fmtCode(c.course_code)}</span>{m.exam.slice(11)} to {m.examEnd}<MapPin className="ml-1 size-3" />{m.examRoom}{m.examNote && <span className="ml-1 font-medium text-sea">{m.examNote}</span>}</p>
               </div>
               <Badge tone={l === "today" ? "ink" : l === "done" ? "neutral" : "sea"}>{l}</Badge>
             </li>
@@ -287,7 +289,7 @@ export function ExamList({ courses }: { courses: Enrollment[] }) {
 }
 
 /* ------------------------------ Academic calendar ------------------------------ */
-const KIND_STYLE: Record<CalKind, string> = { exam: "bg-lime", holiday: "bg-amber/70", deadline: "bg-seal/70", term: "bg-sea/70" };
+const KIND_STYLE: Record<CalKind, string> = { exam: "bg-lime-deep", break: "bg-amber/70", deadline: "bg-seal/70", term: "bg-sea/70" };
 export function AcademicCalendar() {
   const today = todayISO();
   const [month, setMonth] = useState(() => today.slice(0, 7));

@@ -32,7 +32,7 @@ beforeAll(async () => {
   registrar = new TC("198.51.100.3");
   auditor = new TC("198.51.100.4");
   dual = new TC("198.51.100.5");
-  for (const [c, u] of [[student, "wasan.a"], [advisor, "syeda.advisor"], [registrar, "hamza.a"], [auditor, "hana.w"], [dual, "omar.test"]] as const)
+  for (const [c, u] of [[student, "wasan.test"], [advisor, "syeda.advisor"], [registrar, "hamza.test"], [auditor, "hana.test"], [dual, "omar.test"]] as const)
     expect((await c.login(u)).status).toBe(200);
 });
 
@@ -58,14 +58,15 @@ describe("SR01 / SR02 record-level authorization", () => {
     expect((await advisor.req("/api/students/F23000978/record")).status).toBe(403);
   });
   it("TC04 revoking the assignment ends access and makes a pending approval stale", async () => {
-    const sub = await advisor.req("/api/corrections", { body: { enrollmentId: enr("F23000845", "CSCI210", 1), expectedCurrentGrade: await grade(enr("F23000845", "CSCI210", 1)), proposedGrade: "A", justification: "Re-mark of the final project confirmed by the instructor." } });
+    const g0 = await grade(enr("F23000845", "COSC125", 1));
+    const sub = await advisor.req("/api/corrections", { body: { enrollmentId: enr("F23000845", "COSC125", 1), expectedCurrentGrade: g0, proposedGrade: g0 === "A" ? "B" : "A", justification: "Re-mark of the final project confirmed by the instructor." } });
     expect(sub.status).toBe(200);
     expect((await registrar.req("/api/assignments", { body: { advisorId: "ADV201", studentId: "F23000845", active: false } })).status).toBe(200);
     expect((await advisor.req("/api/students/F23000845/record")).status).toBe(403);
-    const before = await grade(enr("F23000845", "CSCI210", 1));
-    const d = await registrar.req(`/api/corrections/${sub.json.id}/decision`, { body: { decision: "approve", code: codeFor("hamza.a") } });
+    const before = await grade(enr("F23000845", "COSC125", 1));
+    const d = await registrar.req(`/api/corrections/${sub.json.id}/decision`, { body: { decision: "approve", code: codeFor("hamza.test") } });
     expect(d.status).toBe(409);
-    expect(await grade(enr("F23000845", "CSCI210", 1))).toBe(before);
+    expect(await grade(enr("F23000845", "COSC125", 1))).toBe(before);
     await registrar.req("/api/assignments", { body: { advisorId: "ADV201", studentId: "F23000845", active: true } });
   });
 });
@@ -83,19 +84,19 @@ describe("SR03 / SR08 correction workflow", () => {
     expect(r.json.error).toBe("separation_of_duties");
   });
   it("TC07 a rejected request leaves the grade unchanged and keeps the history", async () => {
-    const id = enr("S24000587", "MATH201", 1);
+    const id = enr("S24000587", "MATH203", 1);
     const g = await grade(id);
     const sub = await advisor.req("/api/corrections", { body: { enrollmentId: id, expectedCurrentGrade: g, proposedGrade: g === "A" ? "B" : "A", justification: "Student believes a question was mis-marked in the final." } });
-    const d = await registrar.req(`/api/corrections/${sub.json.id}/decision`, { body: { decision: "reject", reason: "Re-mark did not change the total.", code: codeFor("hamza.a") } });
+    const d = await registrar.req(`/api/corrections/${sub.json.id}/decision`, { body: { decision: "reject", reason: "Re-mark did not change the total.", code: codeFor("hamza.test") } });
     expect(d.status).toBe(200);
     expect(await grade(id)).toBe(g);
     const [row] = await db.query<{ status: string; decision_reason: string }>("SELECT status, decision_reason FROM correction.requests WHERE id = $1", [sub.json.id]);
     expect(row).toEqual({ status: "rejected", decision_reason: "Re-mark did not change the total." });
   });
   it("TC08 an unassigned advisor cannot propose a correction; the student comes from the record, not the client", async () => {
-    const r = await advisor.req("/api/corrections", { body: { enrollmentId: enr("S24000294", "CSCI210", 1), expectedCurrentGrade: "A", proposedGrade: "B", justification: "Attempt to correct a student who is not assigned to me." } });
+    const r = await advisor.req("/api/corrections", { body: { enrollmentId: enr("S24000294", "COSC125", 1), expectedCurrentGrade: "A", proposedGrade: "B", justification: "Attempt to correct a student who is not assigned to me." } });
     expect([403, 409]).toContain(r.status);
-    const extra = await advisor.req("/api/corrections", { body: { enrollmentId: enr("S24000294", "CSCI210", 1), studentId: "S24000162", expectedCurrentGrade: "A", proposedGrade: "B", justification: "Mass-assignment attempt with an extra studentId field." } });
+    const extra = await advisor.req("/api/corrections", { body: { enrollmentId: enr("S24000294", "COSC125", 1), studentId: "S24000162", expectedCurrentGrade: "A", proposedGrade: "B", justification: "Mass-assignment attempt with an extra studentId field." } });
     expect(extra.status).toBe(422);
   });
   it("TC09 a student gets 403 on every staff route", async () => {
@@ -131,24 +132,24 @@ describe("SR05 tokens, sessions and login throttling", () => {
     tampered.roles = ["registrar"];
     expect(await checkToken(`${h}.${Buffer.from(JSON.stringify(tampered)).toString("base64url")}.${s}`)).toEqual({ ok: false, reason: "token_bad_signature" });
     const { privateKey } = await generateKeyPair("EdDSA");
-    const forged = await new SignJWT({ typ: "session", roles: ["registrar"], amr: ["pwd", "otp"] }).setProtectedHeader({ alg: "EdDSA", kid: "atrium-idp-1" }).setIssuer("atrium-idp").setAudience("atrium-gateway").setSubject("REG301").setJti("f").setIssuedAt().setExpirationTime("10m").sign(privateKey);
+    const forged = await new SignJWT({ typ: "session", roles: ["registrar"], amr: ["pwd", "otp"] }).setProtectedHeader({ alg: "EdDSA", kid: "sras-idp-1" }).setIssuer("sras-idp").setAudience("sras-gateway").setSubject("REG301").setJti("f").setIssuedAt().setExpirationTime("10m").sign(privateKey);
     expect((await checkToken(forged)).ok).toBe(false);
-    const expired = await new SignJWT({ typ: "session", roles: ["student"], amr: ["pwd", "otp"] }).setProtectedHeader({ alg: "EdDSA", kid: "atrium-idp-1" }).setIssuer("atrium-idp").setAudience("atrium-gateway").setSubject("S24000162").setJti("e").setIssuedAt(Math.floor(Date.now() / 1000) - 2000).setExpirationTime(Math.floor(Date.now() / 1000) - 1000).sign(idpSigningKeys().priv);
+    const expired = await new SignJWT({ typ: "session", roles: ["student"], amr: ["pwd", "otp"] }).setProtectedHeader({ alg: "EdDSA", kid: "sras-idp-1" }).setIssuer("sras-idp").setAudience("sras-gateway").setSubject("S24000162").setJti("e").setIssuedAt(Math.floor(Date.now() / 1000) - 2000).setExpirationTime(Math.floor(Date.now() / 1000) - 1000).sign(idpSigningKeys().priv);
     expect(await checkToken(expired)).toEqual({ ok: false, reason: "token_expired" });
     const none = `${Buffer.from(JSON.stringify({ alg: "none" })).toString("base64url")}.${p}.`;
     expect((await checkToken(none)).ok).toBe(false);
   });
   it("TC13 five wrong passwords lock the username; the right password is then refused too; unknown usernames behave identically", async () => {
     const c = new TC("192.0.2.77");
-    for (let i = 0; i < 5; i++) expect((await c.req("/api/auth/login", { body: { username: "zain.a", password: "wrong-password" } })).status).toBe(401);
-    expect((await c.req("/api/auth/login", { body: { username: "zain.a", password: PW } })).status).toBe(429);
+    for (let i = 0; i < 5; i++) expect((await c.req("/api/auth/login", { body: { username: "zain.test", password: "wrong-password" } })).status).toBe(401);
+    expect((await c.req("/api/auth/login", { body: { username: "zain.test", password: PW } })).status).toBe(429);
     const u = new TC("192.0.2.78");
     for (let i = 0; i < 5; i++) expect((await u.req("/api/auth/login", { body: { username: "no.such.user", password: "x" } })).json.message).toBe("Username or password is incorrect.");
     expect((await u.req("/api/auth/login", { body: { username: "no.such.user", password: "x" } })).status).toBe(429);
   });
   it("TC14 logout revokes the token; cookie flags are HttpOnly, Secure, SameSite=Strict; writes without the CSRF header are refused", async () => {
     const c = new TC("198.51.100.20");
-    await c.login("salman.s");
+    await c.login("salman.test");
     const cookie = c.lastSet.get("__Host-sra_session");
     expect(cookie?.opts).toMatchObject({ httpOnly: true, secure: true, sameSite: "strict", path: "/", maxAge: 900 });
     expect((await c.req("/api/advising", { body: { topic: "Test topic", message: "A question long enough to pass." }, csrf: false })).status).toBe(403);
@@ -178,7 +179,7 @@ describe("SR06 input validation and safe errors", () => {
   });
   it("TC17 wrong types, out-of-range values and oversized bodies are refused and nothing is stored", async () => {
     const n0 = (await db.query<{ n: string }>("SELECT count(*) AS n FROM correction.requests"))[0].n;
-    expect((await advisor.req("/api/corrections", { body: { enrollmentId: enr("S24000162", "CSCI210", 1), expectedCurrentGrade: "A", proposedGrade: "A++", justification: "Invalid grade value submitted for testing." } })).status).toBe(422);
+    expect((await advisor.req("/api/corrections", { body: { enrollmentId: enr("S24000162", "COSC125", 1), expectedCurrentGrade: "A", proposedGrade: "A++", justification: "Invalid grade value submitted for testing." } })).status).toBe(422);
     expect((await advisor.req("/api/corrections", { body: { enrollmentId: 42, expectedCurrentGrade: true, proposedGrade: [], justification: {} } })).status).toBe(422);
     expect((await advisor.req("/api/corrections", { raw: JSON.stringify({ justification: "x".repeat(20000) }) })).status).toBe(413);
     expect((await advisor.req("/api/corrections", { raw: "{not json" })).status).toBe(422);
@@ -198,7 +199,7 @@ describe("SR07 identity provider failure handling", () => {
     for (const mode of ["outage", "timeout", "malformed", "forged"]) {
       await setFault("idp", mode, "test");
       const c = new TC(`192.0.2.${mode.length}`);
-      const r = await c.req("/api/auth/login", { body: { username: "ali.m", password: PW } });
+      const r = await c.req("/api/auth/login", { body: { username: "ali.test", password: PW } });
       expect(r.status, mode).toBe(503);
       expect(r.json.error).toBe("identity_unavailable");
       expect(c.jar.size, mode).toBe(0);
@@ -223,7 +224,7 @@ describe("Fail closed when internal dependencies are down", () => {
     expect((await student.req("/api/students/S24000162/record")).status).toBe(200);
   });
   it("TC22 audit outage: a correction submission is refused and voided; the grade is unchanged", async () => {
-    const id = enr("S24000719", "STAT210", 2);
+    const id = enr("S24000719", "MATH260", 2);
     const g = await grade(id);
     await setFault("audit", "outage", "test");
     const r = await advisor.req("/api/corrections", { body: { enrollmentId: id, expectedCurrentGrade: g, proposedGrade: g === "A" ? "B" : "A", justification: "Submitted while the audit service is unavailable." } });
@@ -246,7 +247,7 @@ describe("SR04 / SR09 audit and anomaly detection", () => {
   });
   it("TC24 synthetic timelines: 4 denials no alert; the 5th inside 10 minutes alerts; denials spread beyond the window do not", async () => {
     const c = new TC("198.51.100.30");
-    await c.login("shahad.a");
+    await c.login("shahad.test");
     const alerts = () => db.query("SELECT 1 FROM audit.alerts WHERE actor = 'S24000587' AND rule = 'REPEATED_AUTHORIZATION_DENIALS'");
     for (let i = 0; i < 4; i++) await c.req("/api/advisees");
     expect((await alerts()).length).toBe(0);
@@ -261,7 +262,7 @@ describe("SR04 / SR09 audit and anomaly detection", () => {
   });
   it("TC25 repeatedly requesting another student's record raises a HIGH alert and an escalation record on the 5th denial", async () => {
     const c = new TC("198.51.100.32");
-    await c.login("ali.m");
+    await c.login("ali.test");
     for (let i = 0; i < 5; i++) expect((await c.req("/api/students/F23000412/record")).status).toBe(403);
     const [a] = await db.query<{ id: string; severity: string; event_count: number }>("SELECT id, severity, event_count FROM audit.alerts WHERE actor = 'S24000294' AND rule = 'REPEATED_AUTHORIZATION_DENIALS'");
     expect(a.severity).toBe("HIGH");
@@ -277,7 +278,7 @@ describe("SR04 / SR09 audit and anomaly detection", () => {
   });
   it("TC38 enumeration of three different students raises an alert below the SR09 threshold (closes PR2 risk R5)", async () => {
     const c = new TC("198.51.100.33");
-    await c.login("isa.m");
+    await c.login("isa.test");
     for (const t of ["F23000412", "S24000587", "F23000633"]) await c.req(`/api/students/${t}/record`);
     expect((await db.query("SELECT 1 FROM audit.alerts WHERE actor = 'F23000351' AND rule = 'RECORD_ENUMERATION'")).length).toBe(1);
     expect((await db.query("SELECT 1 FROM audit.alerts WHERE actor = 'F23000351' AND rule = 'REPEATED_AUTHORIZATION_DENIALS'")).length).toBe(0);
@@ -291,7 +292,7 @@ describe("End-to-end, integrity and operations", () => {
     const req = (await advisor.req("/api/advising")).json as unknown as { id: string; topic: string }[];
     const mine = req.find((x) => x.topic === "Grade query")!;
     expect((await advisor.req(`/api/advising/${mine.id}/respond`, { body: { response: "Yes, I have raised a correction." } })).status).toBe(200);
-    const id = enr("S24000162", "CYBR301", 1);
+    const id = enr("S24000162", "CYBR310", 1);
     const g = await grade(id);
     const to = g === "A" ? "A-" : "A";
     const sub = await advisor.req("/api/corrections", { body: { enrollmentId: id, expectedCurrentGrade: g, proposedGrade: to, justification: "Lab 3 was marked against the wrong rubric version." } });
@@ -299,7 +300,7 @@ describe("End-to-end, integrity and operations", () => {
     const bad = await registrar.req(`/api/corrections/${sub.json.id}/decision`, { body: { decision: "approve", code: "999999" } });
     expect(bad.status).toBe(401); // TC36: no valid step-up, nothing changes
     expect(await grade(id)).toBe(g);
-    const ok = await registrar.req(`/api/corrections/${sub.json.id}/decision`, { body: { decision: "approve", code: codeFor("hamza.a") } });
+    const ok = await registrar.req(`/api/corrections/${sub.json.id}/decision`, { body: { decision: "approve", code: codeFor("hamza.test") } });
     expect(ok.status).toBe(200);
     approvedId = String(sub.json.id);
     const rec = await student.req("/api/students/S24000162/record");
@@ -311,8 +312,8 @@ describe("End-to-end, integrity and operations", () => {
     expect(h).toMatchObject({ requested_by: "ADV201", approved_by: "REG301" });
     expect(h.old_grade).not.toBe(h.new_grade);
     expect(h.applied_at).toBeTruthy();
-    expect((await registrar.req(`/api/corrections/${approvedId}/decision`, { body: { decision: "approve", code: codeFor("hamza.a") } })).status).toBe(409);
-    const id = enr("S24000162", "ENGL200", 1);
+    expect((await registrar.req(`/api/corrections/${approvedId}/decision`, { body: { decision: "approve", code: codeFor("hamza.test") } })).status).toBe(409);
+    const id = enr("S24000162", "PHIL201", 1);
     const g = await grade(id);
     const body = { enrollmentId: id, expectedCurrentGrade: g, proposedGrade: g === "A" ? "B" : "A", justification: "Two requests for the same course at once." };
     expect((await advisor.req("/api/corrections", { body })).status).toBe(200);
@@ -320,7 +321,7 @@ describe("End-to-end, integrity and operations", () => {
     await expect(db.query("UPDATE records.grade_history SET new_grade = 'F' WHERE correction_id = $1", [approvedId])).rejects.toThrow(/immutable/);
   });
   it("TC29 ten parallel approvals of one request: exactly one succeeds and the grade changes once", async () => {
-    const id = enr("F23000633", "CYBR330", 2);
+    const id = enr("F23000633", "CYBR320", 2);
     const [c] = await db.query<{ id: string }>("SELECT id FROM correction.requests WHERE enrollment_id = $1 AND status = 'pending'", [id]);
     const results = await Promise.allSettled(
       Array.from({ length: 10 }, async () => decideCorrection(await ctxAs("gateway", "correction", "REG301", ["registrar"]), c.id, "approve")),
@@ -334,10 +335,10 @@ describe("End-to-end, integrity and operations", () => {
     const [s] = await db.query<{ phone_enc: string; personal_email_enc: string }>("SELECT phone_enc, personal_email_enc FROM records.students WHERE id = 'S24000162'");
     expect(s.phone_enc).toMatch(/^v1\./);
     expect(s.personal_email_enc).not.toContain("@");
-    const [a] = await db.query<{ password_hash: string; mfa_secret_enc: string; recovery_hashes: string[] }>("SELECT password_hash, mfa_secret_enc, recovery_hashes FROM idp.accounts WHERE username = 'wasan.a'");
+    const [a] = await db.query<{ password_hash: string; mfa_secret_enc: string; recovery_hashes: string[] }>("SELECT password_hash, mfa_secret_enc, recovery_hashes FROM idp.accounts WHERE username = 'wasan.test'");
     expect(a.password_hash).toMatch(/^scrypt\$16384\$8\$1\$/);
     expect(a.mfa_secret_enc).toMatch(/^v1\./);
-    expect(a.mfa_secret_enc).not.toContain(secrets.get("wasan.a"));
+    expect(a.mfa_secret_enc).not.toContain(secrets.get("wasan.test"));
     expect(a.recovery_hashes.every((h) => /^[a-f0-9]{64}$/.test(h))).toBe(true);
   });
   it("TC31 operational: 60 authorised record reads, p95 under 1000 ms", async () => {
@@ -373,34 +374,34 @@ describe("End-to-end, integrity and operations", () => {
 describe("MFA", () => {
   it("TC34 a TOTP code cannot be replayed", async () => {
     const c = new TC("198.51.100.40");
-    expect((await c.req("/api/auth/login", { body: { username: "wasan.a", password: PW } })).status).toBe(200);
-    const code = codeFor("wasan.a");
+    expect((await c.req("/api/auth/login", { body: { username: "wasan.test", password: PW } })).status).toBe(200);
+    const code = codeFor("wasan.test");
     const first = await c.req("/api/auth/mfa", { body: { code } });
     expect(first.status).toBe(200);
     const d = new TC("198.51.100.41");
-    await d.req("/api/auth/login", { body: { username: "wasan.a", password: PW } });
+    await d.req("/api/auth/login", { body: { username: "wasan.test", password: PW } });
     expect((await d.req("/api/auth/mfa", { body: { code } })).status).toBe(401);
   });
   it("TC35 a recovery code signs in once and only once", async () => {
     const fresh = new TC("198.51.100.42");
-    await fresh.login("yousif.s");
+    await fresh.login("yousif.test");
     const rc = (fresh as unknown as { recovery: string[] }).recovery[0];
     const a = new TC("198.51.100.43");
-    await a.req("/api/auth/login", { body: { username: "yousif.s", password: PW } });
+    await a.req("/api/auth/login", { body: { username: "yousif.test", password: PW } });
     expect((await a.req("/api/auth/mfa", { body: { code: rc } })).status).toBe(200);
     const b = new TC("198.51.100.44");
-    await b.req("/api/auth/login", { body: { username: "yousif.s", password: PW } });
+    await b.req("/api/auth/login", { body: { username: "yousif.test", password: PW } });
     expect((await b.req("/api/auth/mfa", { body: { code: rc } })).status).toBe(401);
   });
   it("TC37 a session token without a second factor is refused by the gateway", async () => {
-    const t = await new SignJWT({ typ: "session", roles: ["student"], amr: ["pwd"], name: "x" }).setProtectedHeader({ alg: "EdDSA", kid: "atrium-idp-1" }).setIssuer("atrium-idp").setAudience("atrium-gateway").setSubject("S24000162").setJti("nomfa").setIssuedAt().setExpirationTime("10m").sign(idpSigningKeys().priv);
+    const t = await new SignJWT({ typ: "session", roles: ["student"], amr: ["pwd"], name: "x" }).setProtectedHeader({ alg: "EdDSA", kid: "sras-idp-1" }).setIssuer("sras-idp").setAudience("sras-gateway").setSubject("S24000162").setJti("nomfa").setIssuedAt().setExpirationTime("10m").sign(idpSigningKeys().priv);
     expect(await checkToken(t)).toEqual({ ok: false, reason: "token_without_mfa" });
     const c = new TC();
     c.jar.set("__Host-sra_session", t);
     expect((await c.req("/api/me")).status).toBe(401);
   });
   it("TC39 the IdP address comes from configuration, never from the Host header", async () => {
-    const r = await dispatch(new Request(`${BASE}/api/auth/login`, { method: "POST", headers: { host: "evil.example", "content-type": "application/json", "x-requested-with": "atrium-ui", "x-forwarded-for": "192.0.2.200" }, body: JSON.stringify({ username: "isa.m", password: "wrong" }) }));
+    const r = await dispatch(new Request(`${BASE}/api/auth/login`, { method: "POST", headers: { host: "evil.example", "content-type": "application/json", "x-requested-with": "sras-ui", "x-forwarded-for": "192.0.2.200" }, body: JSON.stringify({ username: "isa.test", password: "wrong" }) }));
     expect(r.status).toBe(401);
   });
 });
@@ -435,5 +436,23 @@ describe("Demo second factor (R16)", () => {
     } finally {
       process.env.DEMO_MFA_BYPASS = "on";
     }
+  });
+});
+
+describe("Live notifications", () => {
+  it("TC43 notifications reach exactly the people concerned, and each user reads only their own", async () => {
+    const kinds = async (u: string) => (await db.query<{ kind: string }>("SELECT kind FROM ops.notifications WHERE user_id = $1", [u])).map((r) => r.kind);
+    expect(await kinds("S24000162")).toContain("grade.changed"); // Wasan's approved correction in TC27
+    expect(await kinds("ADV201")).toContain("correction.approved");
+    expect(await kinds("REG301")).toContain("correction.new");
+    expect(await kinds("AUD401")).toContain("alert.raised");
+    expect(await kinds("S24000162")).not.toContain("correction.new");
+    const mine = await student.req("/api/notifications");
+    expect(mine.status).toBe(200);
+    const ids = (mine.json as unknown as { id: number; kind: string }[]);
+    expect(ids.every((n) => ["grade.changed", "advising.reply"].includes(n.kind))).toBe(true);
+    const other = (await db.query<{ id: number }>("SELECT id FROM ops.notifications WHERE user_id = 'ADV201' LIMIT 1"))[0].id;
+    await student.req("/api/notifications", { body: { ids: [Number(other)] } });
+    expect((await db.query<{ read_at: string | null }>("SELECT read_at FROM ops.notifications WHERE id = $1", [other]))[0].read_at).toBeNull();
   });
 });

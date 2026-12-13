@@ -221,7 +221,7 @@ export function AuditLog() {
   const [open, setOpen] = useState<number | null>(null);
   return (
     <>
-      <PageHead title="Audit log" sub="Append-only. Who did what, when, and the result. Grades and contact details are never written here." actions={<Button onClick={() => void ev.reload()}><RefreshCw className="size-4" /> Refresh</Button>} />
+      <PageHead title="Full activity log" sub="Every action, who did it and whether it was allowed. Entries can never be edited or deleted. Click a row for its details." actions={<Button onClick={() => void ev.reload()}><RefreshCw className="size-4" /> Refresh</Button>} />
       <Card>
         <div className="mb-4 flex flex-wrap gap-2">
           <select aria-label="Action" className={`${fieldBase} h-9 text-[14px]`} value={action} onChange={(e) => setAction(e.target.value)}>
@@ -253,7 +253,7 @@ export function AuditLog() {
                 </button>
                 {open === e.seq && (
                   <div className="mb-3 grid gap-3 rounded-2xl bg-ink/[0.035] p-4 text-[12.5px] sm:grid-cols-2">
-                    <div><p className="text-ink-3">Details (secrets are redacted before writing)</p><pre className="mt-1 whitespace-pre-wrap break-all font-mono text-[12px]">{JSON.stringify(e.details, null, 2)}</pre></div>
+                    <div><p className="text-ink-3">Details (passwords and codes are never stored)</p><pre className="mt-1 whitespace-pre-wrap break-all font-mono text-[12px]">{JSON.stringify(e.details, null, 2)}</pre></div>
                     <div className="space-y-1.5">
                       <p><span className="text-ink-3">Request</span> <Mono>{e.request_id}</Mono></p>
                       <p><span className="text-ink-3">Roles</span> {e.actor_role ?? "none"}</p>

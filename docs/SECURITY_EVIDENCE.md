@@ -38,7 +38,7 @@ Planned checks are marked **planned**; everything else was executed and its raw 
 
 ## 3. Executed tests
 
-`npm test` on 14 Dec 2026: **51 passed, 0 failed** (3 files, about 9 s). Raw output `evidence/test_output.txt`, JUnit `evidence/junit.xml`.
+`npm test` on 14 Dec 2026: **52 passed, 0 failed** (3 files, about 9 s). Raw output `evidence/test_output.txt`, JUnit `evidence/junit.xml`.
 TC31 operational result: p50 about 7 ms, p95 about 13 ms for an authorised record read (in-process, local).
 
 | ID | SR | Case | Result |
@@ -84,6 +84,7 @@ TC31 operational result: p50 about 7 ms, p95 about 13 ms for an authorised recor
 | TC40 | T09 | Truncated GCM tag, modified ciphertext | rejected (regression for D08) |
 | TC41 | R16 | Demo code 000000 at enrollment, sign-in and step-up while the switch is on | accepted; session amr = pwd, demo; uses audited as `demo_code` |
 | TC42 | R16 | Same with `DEMO_MFA_BYPASS=off` | 000000 refused; existing demo sessions rejected (401) |
+| TC43 | Privacy | Notifications go only to the people concerned; a user cannot read or mark another user's | student, advisor, registrar and auditor each get only their own; foreign IDs ignored |
 
 ## 4. Static and dynamic analysis
 

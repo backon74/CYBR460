@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarClock, MessageSquarePlus, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, CalendarClock, Hourglass, MessageSquarePlus, ShieldCheck } from "lucide-react";
 import { api, useApi, type ApiError } from "@/lib/api";
 import { greeting, firstName, timeAgo, politeName } from "@/lib/format";
 import { useUser, has } from "@/components/user";
@@ -9,6 +9,7 @@ import { Avatar, Badge, Button, Card, CardHead, Dialog, Empty, Field, Notice, Ro
 import { AccessDenied, AdvisorCard, CorrectionDialog, GradeHistory, NotesPanel, PageHead, ProfileCard, Transcript, standing, type Enrollment, type RecordData } from "@/components/record";
 import { AcademicCalendar, DegreeProgress, ExamList, GraduationPlan, SummaryStrip, TermGpaChart, Timetable, useAcademics } from "@/components/academics";
 import { MEETINGS, todayISO } from "@/lib/catalog";
+import { useLive } from "@/lib/live";
 
 export interface AdvisingRow { id: string; topic: string; message: string; status: string; response: string | null; created_at: string; responded_at: string | null; advisor_name?: string; student_name?: string; student_id: string }
 
@@ -78,6 +79,8 @@ export function StudentOverview() {
   const [ask, setAsk] = useState(false);
   const d = rec.data;
   const a = useAcademics(d?.enrollments);
+  useLive(["grade.changed"], rec.reload);
+  useLive(["advising.reply"], adv.reload);
   const lastOk = me.data?.recentSignIns.filter((e) => e.action === "auth.success")[1];
 
   return (
@@ -142,6 +145,7 @@ export function RecordPage({ studentId }: { studentId: string }) {
   const isAdvisor = has(user, "advisor") && !self;
   const d = rec.data;
   const a = useAcademics(d?.enrollments);
+  useLive(["grade.changed", "correction.approved", "correction.rejected", "correction.closed", "correction.new"], rec.reload);
 
   if (rec.error) return (<><PageHead title="Student record" /><AccessDenied error={rec.error} /></>);
   return (
@@ -152,14 +156,20 @@ export function RecordPage({ studentId }: { studentId: string }) {
         actions={!self && d ? <Badge tone="ink">{isAdvisor ? "Viewing as assigned advisor" : "Viewing as registrar (verification)"}</Badge> : undefined}
       />
       <div className="space-y-3 sm:space-y-4">
+        {d && d.pending.length > 0 && (
+          <div className="rise flex flex-wrap items-center gap-3 rounded-[22px] bg-amber-soft px-5 py-3.5 text-amber">
+            <span className="pending-pulse grid size-8 place-items-center rounded-full bg-amber text-white"><Hourglass className="size-4" /></span>
+            <p className="text-[14px] font-medium">{d.pending.length === 1 ? "A grade correction on this record is" : `${d.pending.length} grade corrections on this record are`} waiting for registrar approval.</p>
+          </div>
+        )}
         {d ? <SummaryStrip a={a} standing={standing(a.cumulative)} /> : <Skeleton className="h-[150px] rounded-[22px]" />}
         <div className="grid gap-3 sm:gap-4 lg:grid-cols-12">
           <div className="space-y-3 sm:space-y-4 lg:col-span-8">
             {d ? <TermGpaChart a={a} /> : <Skeleton className="h-[320px] rounded-[22px]" />}
             {d ? <GraduationPlan a={a} /> : <Skeleton className="h-[260px] rounded-[22px]" />}
             <Card>
-              <CardHead title="Transcript" hint={isAdvisor ? "Choose Correct on a graded course to propose a change for registrar review." : "Every course, newest term first."} />
-              {d ? <Transcript enrollments={d.enrollments} onCorrect={isAdvisor ? setTarget : undefined} /> : <Rows n={6} />}
+              <CardHead title="Transcript" hint={isAdvisor ? "To fix a grade, choose Request correction on that course. A registrar must approve it." : "Every course, newest term first."} />
+              {d ? <Transcript enrollments={d.enrollments} pending={d.pending} onCorrect={isAdvisor ? setTarget : undefined} /> : <Rows n={6} />}
             </Card>
           </div>
           <div className="space-y-3 sm:space-y-4 lg:col-span-4">
@@ -180,6 +190,7 @@ export function RecordPage({ studentId }: { studentId: string }) {
 
 export function StudentAdvising() {
   const adv = useApi<AdvisingRow[]>("/api/advising");
+  useLive(["advising.reply"], adv.reload);
   const [ask, setAsk] = useState(false);
   return (
     <>

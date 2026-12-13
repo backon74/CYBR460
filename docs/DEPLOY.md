@@ -1,4 +1,4 @@
-# Deploying Atrium (Vercel + Neon Postgres)
+# Deploying SRAS (Vercel + Neon Postgres)
 
 About five minutes. Everything below is free-tier.
 
@@ -40,7 +40,7 @@ DATABASE_URL='postgres://...' npm run db:reset
 
 (This deletes the audit log too. Do not do it between a demo and the report screenshots you need.)
 
-If someone loses their authenticator, sign in as `auditor.test`, `hana.w` or `syeda.auditor`, open **People**, and reset their
+If someone loses their authenticator, sign in as `auditor.test`, `hana.test` or `syeda.auditor`, use "Someone lost their phone?" on the Security console to reset their
 two-step sign-in, or run `DATABASE_URL='...' npm run mfa:reset -- <username>`.
 
 ## Notes

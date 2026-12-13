@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Eye, EyeOff, KeyRound, Copy, Download, ArrowLeft } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { Button, CodeInput, DemoCodeCtx, DemoCodeHint, Field, Notice, inputCls } from "@/components/ui";
@@ -7,6 +8,9 @@ import { Button, CodeInput, DemoCodeCtx, DemoCodeHint, Field, Notice, inputCls }
 type Step = "password" | "verify" | "enroll" | "codes";
 
 export function LoginFlow({ expired, demoCode }: { expired: boolean; demoCode: boolean }) {
+  const router = useRouter();
+  // Client-side navigation keeps the page's user activation, so notification sounds can play right after sign-in.
+  const enterApp = () => { router.replace("/app"); router.refresh(); };
   const [step, setStep] = useState<Step>("password");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -54,7 +58,7 @@ export function LoginFlow({ expired, demoCode }: { expired: boolean; demoCode: b
     e.preventDefault();
     void run(async () => {
       await api("/api/auth/mfa", { body: { code: recovery ? code.trim().toUpperCase() : code } });
-      window.location.href = "/app";
+      enterApp();
     });
   };
 
@@ -76,10 +80,10 @@ export function LoginFlow({ expired, demoCode }: { expired: boolean; demoCode: b
   };
 
   const download = () => {
-    const blob = new Blob([`Atrium recovery codes for ${enroll?.account ?? username}\nEach code works once.\n\n${codes.join("\n")}\n`], { type: "text/plain" });
+    const blob = new Blob([`SRAS recovery codes for ${enroll?.account ?? username}\nEach code works once.\n\n${codes.join("\n")}\n`], { type: "text/plain" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "atrium-recovery-codes.txt";
+    a.download = "sras-recovery-codes.txt";
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -96,7 +100,7 @@ export function LoginFlow({ expired, demoCode }: { expired: boolean; demoCode: b
           {expired && !err && <Notice>Your session ended after 15 minutes or you signed out. Sign in again to continue.</Notice>}
           {err && <Notice tone={err.status === 503 ? "amber" : "seal"} title={err.status === 503 ? "Sign-in unavailable" : undefined}>{err.message}{err.requestId && err.status >= 500 && <span className="mt-1 block font-mono text-[11.5px] opacity-75">Ref {err.requestId.slice(0, 8)}</span>}</Notice>}
           <Field label="Username" htmlFor="u">
-            <input id="u" className={inputCls} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="firstname.lastname" required />
+            <input id="u" className={inputCls} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="for example student.test" required />
           </Field>
           <Field label="Password" htmlFor="p">
             <div className="relative">
@@ -118,7 +122,7 @@ export function LoginFlow({ expired, demoCode }: { expired: boolean; demoCode: b
           <div>
             <h2 className="font-display text-[34px] leading-none">{recovery ? "Use a recovery code" : "Enter your code"}</h2>
             <p className="mt-2 text-[14px] text-ink-2">
-              {recovery ? "Each recovery code works once. Use one if you no longer have your phone." : "Open your authenticator app and enter the 6-digit code shown for Atrium."}
+              {recovery ? "Each recovery code works once. Use one if you no longer have your phone." : "Open your authenticator app and enter the 6-digit code shown for SRAS."}
             </p>
           </div>
           {err && <Notice tone={err.status === 503 ? "amber" : "seal"}>{err.message}</Notice>}
@@ -210,8 +214,8 @@ export function LoginFlow({ expired, demoCode }: { expired: boolean; demoCode: b
             <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-4 accent-[#14212b]" />
             I&apos;ve saved these codes somewhere safe
           </label>
-          <Button tone="primary" size="lg" className="w-full" disabled={!saved} onClick={() => (window.location.href = "/app")}>
-            Continue to Atrium
+          <Button tone="primary" size="lg" className="w-full" disabled={!saved} onClick={enterApp}>
+            Continue to SRAS
           </Button>
         </div>
       )}

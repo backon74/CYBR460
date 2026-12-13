@@ -4,6 +4,7 @@ import { acceptServiceToken, forward, type Ctx } from "./svc";
 import { activeFault } from "./faults";
 import { emit, emitSoft, AuditUnavailableError } from "./audit";
 import { forbidden, notFound, unavailable } from "./errors";
+import { notify, nameOf } from "./notify";
 
 /**
  * Policy Decision Point (DD01, pattern: PDP/PEP). Services enforce; this module decides.
@@ -172,4 +173,6 @@ export async function setAssignment(ctx: Ctx, advisorId: string, studentId: stri
       [advisorId, studentId, ctx.actor.id],
     );
   }
+  await notify([advisorId], "assignment.changed", active ? "New advisee assigned" : "Advisee removed",
+    `${await nameOf(studentId)} ${active ? "is now assigned to you" : "is no longer assigned to you. Their record is closed to you from now on"}.`, { student: studentId });
 }

@@ -39,6 +39,7 @@ const ROUTES: [RegExp, () => Promise<unknown>, string[]][] = [
   [/^\/api\/auth\/mfa\/enroll$/, () => import("@/app/api/auth/mfa/enroll/route"), []],
   [/^\/api\/auth\/logout$/, () => import("@/app/api/auth/logout/route"), []],
   [/^\/api\/me$/, () => import("@/app/api/me/route"), []],
+  [/^\/api\/notifications$/, () => import("@/app/api/notifications/route"), []],
   [/^\/api\/students\/([^/]+)\/record$/, () => import("@/app/api/students/[id]/record/route"), ["id"]],
   [/^\/api\/students\/([^/]+)\/notes$/, () => import("@/app/api/students/[id]/notes/route"), ["id"]],
   [/^\/api\/advisees$/, () => import("@/app/api/advisees/route"), []],
@@ -91,7 +92,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 }) as typeof fetch;
 
 /* ------------------------------ test client ------------------------------ */
-export const BASE = "http://atrium.test";
+export const BASE = "http://sras.test";
 export const PW = "Test-Password-460!";
 const lastStep = new Map<string, bigint>();
 export const secrets = new Map<string, string>();
@@ -112,7 +113,7 @@ export class TC {
   async req(path: string, opts: { method?: string; body?: unknown; raw?: string; csrf?: boolean; headers?: Record<string, string> } = {}) {
     const method = opts.method ?? (opts.body !== undefined || opts.raw !== undefined ? "POST" : "GET");
     const headers: Record<string, string> = { "x-forwarded-for": this.ip, ...(opts.headers ?? {}) };
-    if (method !== "GET" && opts.csrf !== false) headers["x-requested-with"] = "atrium-ui";
+    if (method !== "GET" && opts.csrf !== false) headers["x-requested-with"] = "sras-ui";
     if (opts.body !== undefined || opts.raw !== undefined) headers["content-type"] = "application/json";
     const body = opts.raw ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined);
     if (body) headers["content-length"] = String(Buffer.byteLength(body));

@@ -92,7 +92,7 @@ export function gateway(key: RouteKey, fn: Handler) {
         // CSRF defence: custom header (cannot be sent cross-site without a CORS preflight we never allow) plus Origin check.
         const origin = req.headers.get("origin");
         if (req.headers.get("x-requested-with") !== CSRF_HEADER_VALUE || (origin && origin !== new URL(req.url).origin))
-          throw new AppError(403, "csrf_rejected", "This request was blocked because it did not come from the Atrium app.");
+          throw new AppError(403, "csrf_rejected", "This request was blocked because it did not come from SRAS.");
         const len = Number(req.headers.get("content-length") ?? 0);
         if (len > MAX_BODY) throw new AppError(413, "too_large", "The request is too large.");
       }

@@ -6,6 +6,8 @@ import { decide } from "./authz";
 import { emit, emitSoft, AuditUnavailableError } from "./audit";
 import { applyCorrection, getEnrollment } from "./records";
 import { AppError, conflict, forbidden, notFound, unavailable } from "./errors";
+import { notify, notifyRole, nameOf } from "./notify";
+import { fmtCode } from "@/lib/catalog";
 
 /**
  * Correction service — workflow 2 (SR02, SR03, SR08).
@@ -74,6 +76,10 @@ export async function submit(
     if (e instanceof AuditUnavailableError) throw unavailable("The audit service is unavailable, so the correction was not submitted. Nothing was changed.");
     throw e;
   }
+  const student = await nameOf(enr.student_id);
+  await notifyRole("registrar", "correction.new", "New grade correction to review",
+    `${await nameOf(ctx.actor.id)} asks to change ${student}'s ${fmtCode(enr.course_code)} grade from ${enr.grade} to ${input.proposedGrade}.`,
+    { correction: id, from: enr.grade, to: input.proposedGrade, course: enr.course_code, student }, { except: ctx.actor.id });
   return { id, status: "pending" };
 }
 
@@ -133,6 +139,8 @@ export async function decideCorrection(ctx: Ctx, id: string, decision: "approve"
         [id, ctx.actor.id, `stale: ${staleReason}`],
       );
       await emitSoft(await toAudit(ctx), { action: "correction.stale_refused", outcome: "denied", target: `student:${req.student_id}`, details: { correction: id, reason: staleReason } });
+      await notify([req.requested_by], "correction.closed", "Your correction was closed",
+        `${fmtCode(req.course_code)} for ${await nameOf(req.student_id)} could not be approved: ${staleReason}.`, { correction: id });
       throw conflict(`This request can't be approved: ${staleReason}. It has been closed.`);
     }
   }
@@ -155,6 +163,9 @@ export async function decideCorrection(ctx: Ctx, id: string, decision: "approve"
       "UPDATE correction.requests SET status = 'rejected', decided_by = $2, decided_at = now(), decision_reason = $3 WHERE id = $1",
       [id, ctx.actor.id, reason],
     );
+    await notify([req.requested_by], "correction.rejected", "Correction rejected",
+      `${await nameOf(ctx.actor.id)} rejected the ${fmtCode(req.course_code)} change for ${await nameOf(req.student_id)}. Reason: ${reason}`,
+      { correction: id, course: req.course_code, from: req.current_grade, to: req.proposed_grade });
     return { id, status: "rejected" };
   }
   try {
@@ -177,5 +188,13 @@ export async function decideCorrection(ctx: Ctx, id: string, decision: "approve"
     "UPDATE correction.requests SET status = 'approved', decided_by = $2, decided_at = now(), decision_reason = $3 WHERE id = $1",
     [id, ctx.actor.id, reason ?? null],
   );
+  const student = await nameOf(req.student_id);
+  const [course] = await db.query<{ title: string }>("SELECT title FROM records.courses WHERE code = $1", [req.course_code]);
+  await notify([req.requested_by], "correction.approved", "Correction approved",
+    `${student}'s ${fmtCode(req.course_code)} grade is now ${req.proposed_grade} (was ${req.current_grade}). Approved by ${await nameOf(ctx.actor.id)}.`,
+    { correction: id, course: req.course_code, from: req.current_grade, to: req.proposed_grade, student });
+  await notify([req.student_id], "grade.changed", "Your grade has been updated",
+    `${course?.title ?? fmtCode(req.course_code)} (${fmtCode(req.course_code)}), ${req.term}`,
+    { course: req.course_code, title: course?.title, term: req.term, from: req.current_grade, to: req.proposed_grade });
   return { id, status: "approved" };
 }

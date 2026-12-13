@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: "Deployed URL, e.g. https://atrium-sra.vercel.app"
+        description: "Deployed URL, e.g. https://cybr-460.vercel.app"
         required: true
 permissions:
   contents: read

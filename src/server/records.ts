@@ -6,6 +6,7 @@ import { decide } from "./authz";
 import { emitSoft } from "./audit";
 import { forbidden, notFound } from "./errors";
 import { GRADE_POINTS } from "./validation";
+import { notify, nameOf } from "./notify";
 
 /**
  * Records service (SR01, SR02, SR08). It enforces (PEP) — every read or write first asks the PDP.
@@ -77,6 +78,12 @@ export async function getRecord(ctx: Ctx, studentId: string) {
       }
     : null;
   await emitSoft(await toAudit(ctx), { action: "record.read", outcome: "success", target: `student:${studentId}` });
+  // Corrections still waiting for a registrar, so the transcript can show them in place.
+  const pending = await db.query(
+    `SELECT enrollment_id, current_grade, proposed_grade, status, created_at FROM correction.requests
+      WHERE student_id = $1 AND status IN ('pending','approving')`,
+    [studentId],
+  );
   const { phone_enc: _p, personal_email_enc: _e, ...safe } = profile;
   void _p; void _e;
   const graded = enrollments.filter((e) => e.grade);
@@ -86,6 +93,7 @@ export async function getRecord(ctx: Ctx, studentId: string) {
     advisor: advisor[0] ?? null,
     enrollments,
     history,
+    pending,
     summary: { ...gpaOf(graded), inProgress: enrollments.filter((e) => !e.grade).length },
   };
 }
@@ -142,6 +150,7 @@ export async function createAdvising(ctx: Ctx, topic: string, message: string) {
     [id, ctx.actor.id, adv[0].advisor_id, topic, message],
   );
   await emitSoft(await toAudit(ctx), { action: "advising.request_created", outcome: "success", target: `student:${ctx.actor.id}`, details: { request: id } });
+  await notify([adv[0].advisor_id], "advising.new", "New question from a student", `${await nameOf(ctx.actor.id)}: ${topic}`, { request: id });
   return { id };
 }
 
@@ -155,6 +164,7 @@ export async function respondAdvising(ctx: Ctx, requestId: string, response: str
     [requestId, response],
   );
   await emitSoft(await toAudit(ctx), { action: "advising.responded", outcome: "success", target: `student:${r.student_id}`, details: { request: requestId } });
+  await notify([r.student_id], "advising.reply", "Your advisor replied", `${await nameOf(ctx.actor.id)} answered your question.`, { request: requestId });
 }
 
 export async function listNotes(ctx: Ctx, studentId: string) {

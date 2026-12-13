@@ -13,7 +13,7 @@ import { activeFault } from "./faults";
  * secret. Tokens are EdDSA (Ed25519) JWTs; the gateway verifies them against the published JWKS.
  * Reached by the gateway only over HTTP (src/app/api/idp/*), like a real OpenID Connect provider.
  */
-const KID = "atrium-idp-1";
+const KID = "sras-idp-1";
 
 export interface Account {
   subject: string;

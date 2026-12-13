@@ -1,13 +1,16 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { fmtCode } from "@/lib/catalog";
 import clsx from "clsx";
 import { ArrowRight, ChevronRight, Reply, ShieldCheck, Users } from "lucide-react";
 import { api, useApi, type ApiError } from "@/lib/api";
 import { greeting, politeName, timeAgo, dateTime } from "@/lib/format";
 import { useUser, has } from "@/components/user";
 import { Avatar, Badge, Button, Card, CardHead, CodeInput, DemoCodeHint, Dialog, fieldBase, Empty, Field, GradeChip, Mono, Notice, Rows, Segmented, StatusBadge, inputCls, useToast } from "@/components/ui";
-import { PageHead } from "@/components/record";
+import { CorrectionSteps, PageHead } from "@/components/record";
+import { useLive } from "@/lib/live";
+import { play } from "@/lib/sound";
 import type { AdvisingRow } from "./student";
 
 interface Advisee { id: string; name: string; program: string; year_level: number; gpa: number | null; credits: number; open_requests: number }
@@ -23,6 +26,9 @@ export function AdvisorOverview() {
   const advisees = useApi<Advisee[]>("/api/advisees");
   const adv = useApi<AdvisingRow[]>("/api/advising");
   const mine = useApi<Correction[]>("/api/corrections/mine");
+  useLive(["correction.approved", "correction.rejected", "correction.closed"], mine.reload);
+  useLive(["advising.new"], adv.reload);
+  useLive(["assignment.changed"], advisees.reload);
   const waiting = adv.data?.filter((a) => a.status === "open") ?? [];
   const pending = mine.data?.filter((c) => c.status === "pending").length ?? 0;
 
@@ -40,7 +46,7 @@ export function AdvisorOverview() {
             <ul className="-mx-2">
               {advisees.data.map((s) => (
                 <li key={s.id}>
-                  <Link href={`/app/students/${s.id}`} className="group flex items-center gap-3.5 rounded-2xl px-2 py-2.5 hover:bg-ink/[0.035]">
+                  <Link href={`/app/students/${s.id}`} className="lift group flex items-center gap-3.5 rounded-2xl px-2 py-2.5 hover:bg-white">
                     <Avatar id={s.id} name={s.name} size={40} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{s.name}</p>
@@ -79,8 +85,10 @@ export function AdvisorOverview() {
               <ul className="space-y-2.5">
                 {mine.data.slice(0, 4).map((c) => (
                   <li key={c.id} className="flex items-center gap-2.5">
-                    <div className="min-w-0 flex-1"><p className="truncate text-[13.5px] font-medium">{c.student_name}</p><p className="text-[12px] text-ink-3"><span className="font-mono">{c.course_code}</span> {c.current_grade} to {c.proposed_grade}</p></div>
-                    <StatusBadge status={c.status} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13.5px] font-medium">{c.student_name} <span className="font-normal text-ink-3"><span className="font-mono">{fmtCode(c.course_code)}</span> {c.current_grade} to {c.proposed_grade}</span></p>
+                      <div className="mt-1.5"><CorrectionSteps status={c.status} compact /></div>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -94,6 +102,7 @@ export function AdvisorOverview() {
 
 export function AdvisorInbox() {
   const adv = useApi<AdvisingRow[]>("/api/advising");
+  useLive(["advising.new"], adv.reload);
   const [replying, setReplying] = useState<AdvisingRow | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -151,15 +160,18 @@ export function AdvisorInbox() {
 
 function CorrectionCard({ c, actions }: { c: Correction; actions?: React.ReactNode }) {
   return (
-    <Card as="article" className="!p-5">
+    <Card as="article" className={clsx("lift !p-5", c.status === "pending" && "ring-2 ring-amber/35")}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+        <CorrectionSteps status={c.status} />
+        <StatusBadge status={c.status} />
+      </div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-        <div className="flex items-center gap-2.5 sm:w-[168px] sm:flex-col sm:items-start">
-          <div className="flex items-center gap-2"><GradeChip grade={c.current_grade} size="lg" /><ArrowRight className="size-4 text-ink-3" /><GradeChip grade={c.proposed_grade} size="lg" /></div>
-          <StatusBadge status={c.status} />
+        <div className="flex items-center gap-2.5 sm:w-[190px]">
+          <div className="flex items-center gap-2.5"><GradeChip grade={c.current_grade} size="lg" /><ArrowRight className="size-5 text-ink-3" /><GradeChip grade={c.proposed_grade} size="lg" /></div>
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{c.student_name} <span className="font-normal text-ink-3">({c.student_id})</span></p>
-          <p className="text-[13.5px] text-ink-2"><Mono>{c.course_code}</Mono> {c.course_title}, {c.term}</p>
+          <p className="text-[13.5px] text-ink-2"><Mono>{fmtCode(c.course_code)}</Mono> {c.course_title}, {c.term}</p>
           <blockquote className="mt-3 border-l-2 border-ink/15 pl-3 text-[14px] leading-relaxed text-ink-2">{c.justification}</blockquote>
           <p className="mt-3 text-[12.5px] text-ink-3">
             Proposed by {c.requested_by_name} {timeAgo(c.created_at)}
@@ -175,6 +187,7 @@ function CorrectionCard({ c, actions }: { c: Correction; actions?: React.ReactNo
 
 export function MyCorrections() {
   const mine = useApi<Correction[]>("/api/corrections/mine");
+  useLive(["correction.approved", "correction.rejected", "correction.closed"], mine.reload);
   return (
     <div className="space-y-3">
       {!mine.data ? <Rows n={3} /> : mine.data.length === 0 ? <Card><Empty title="You haven't proposed any corrections">Open a student&apos;s record from Overview and choose Correct on a graded course.</Empty></Card> : mine.data.map((c) => <CorrectionCard key={c.id} c={c} />)}
@@ -188,15 +201,20 @@ function DecisionDialog({ c, mode, onClose, onDone }: { c: Correction | null; mo
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<ApiError | null>(null);
+  const [done, setDone] = useState<Correction | null>(null);
+  const [doneMode, setDoneMode] = useState<"approve" | "reject">("approve");
   const toast = useToast();
-  const close = () => { setCode(""); setReason(""); setErr(null); onClose(); };
+  const close = () => { setCode(""); setReason(""); setErr(null); setDone(null); onClose(); };
   const submit = async () => {
     if (!c) return;
     setBusy(true);
     setErr(null);
     try {
       await api(`/api/corrections/${c.id}/decision`, { body: { decision: mode, code, ...(reason.trim() ? { reason: reason.trim() } : {}) } });
-      toast("moss", mode === "approve" ? `Approved: ${c.course_code} is now ${c.proposed_grade} for ${c.student_name}` : "Correction rejected; the grade is unchanged");
+      toast("moss", mode === "approve" ? `Approved: ${fmtCode(c.course_code)} is now ${c.proposed_grade} for ${c.student_name}` : "Correction rejected; the grade is unchanged");
+      play(mode === "approve" ? "success" : "soft");
+      setDone(c);
+      setDoneMode(mode);
       setCode(""); setReason("");
       onDone();
     } catch (e) {
@@ -207,11 +225,29 @@ function DecisionDialog({ c, mode, onClose, onDone }: { c: Correction | null; mo
     }
   };
   return (
-    <Dialog open={!!c} onClose={close} title={mode === "approve" ? "Approve this correction" : "Reject this correction"}>
-      {c && (
+    <Dialog open={!!c || !!done} onClose={close} title={done ? (doneMode === "approve" ? "Grade updated" : "Correction rejected") : mode === "approve" ? "Approve this correction" : "Reject this correction"}>
+      {done && (
+        <div className="space-y-6 text-center">
+          <svg viewBox="0 0 64 64" className="pop mx-auto size-20" aria-hidden>
+            <circle cx="32" cy="32" r="30" fill={doneMode === "approve" ? "#d5f06b" : "#fbe5e1"} />
+            {doneMode === "approve" ? <path d="M19 33l9 9 17-19" fill="none" stroke="#2a3606" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className="draw-check" /> : <path d="M23 23l18 18M41 23L23 41" fill="none" stroke="#b93a30" strokeWidth="5" strokeLinecap="round" className="draw-check" />}
+          </svg>
+          <div>
+            <p className="text-[16px] font-medium">{done.student_name}, {done.course_title}</p>
+            <div className="mt-3 flex items-center justify-center gap-3">
+              <GradeChip grade={done.current_grade} size="lg" /><ArrowRight className="size-5 text-ink-3" />
+              <span className={clsx(doneMode === "reject" && "opacity-40 line-through")}><GradeChip grade={done.proposed_grade} size="lg" /></span>
+            </div>
+          </div>
+          <div className="flex justify-center rounded-2xl bg-ink/[0.035] p-4"><CorrectionSteps status={doneMode === "approve" ? "approved" : "rejected"} /></div>
+          <p className="text-[13.5px] text-ink-2">{doneMode === "approve" ? "The transcript and GPA are updated. The student and the advisor have just been notified." : "The grade stays as it was. The advisor has been notified with your reason."}</p>
+          <Button tone="primary" size="lg" className="w-full" onClick={close}>Done</Button>
+        </div>
+      )}
+      {c && !done && (
         <div className="space-y-5">
           <div className="flex items-center gap-3 rounded-2xl bg-ink/[0.035] p-4">
-            <div className="min-w-0 flex-1"><p className="font-medium">{c.student_name}</p><p className="text-[13px] text-ink-3"><span className="font-mono">{c.course_code}</span>, {c.term}. Proposed by {c.requested_by_name}.</p></div>
+            <div className="min-w-0 flex-1"><p className="font-medium">{c.student_name}</p><p className="text-[13px] text-ink-3"><span className="font-mono">{fmtCode(c.course_code)}</span>, {c.term}. Proposed by {c.requested_by_name}.</p></div>
             <GradeChip grade={c.current_grade} size="lg" /><ArrowRight className="size-4 text-ink-3" /><GradeChip grade={c.proposed_grade} size="lg" />
           </div>
           <Field label={mode === "approve" ? "Note for the record (optional)" : "Reason for the advisor"} htmlFor="r">
@@ -238,6 +274,7 @@ export function RegistrarQueue({ heading = true }: { heading?: boolean }) {
   const user = useUser();
   const [tab, setTab] = useState<"queue" | "decided">("queue");
   const list = useApi<Correction[]>(`/api/corrections/queue?scope=${tab}`);
+  useLive(["correction.new"], list.reload);
   const [pick, setPick] = useState<{ c: Correction; mode: "approve" | "reject" } | null>(null);
   return (
     <>
@@ -256,8 +293,8 @@ export function RegistrarQueue({ heading = true }: { heading?: boolean }) {
             c={c}
             actions={tab === "queue" && c.status === "pending" ? (
               <>
-                <Button tone="approve" size="sm" onClick={() => setPick({ c, mode: "approve" })}>Approve</Button>
-                <Button tone="secondary" size="sm" onClick={() => setPick({ c, mode: "reject" })}>Reject</Button>
+                <Button tone="approve" size="lg" className="hover:scale-105" onClick={() => setPick({ c, mode: "approve" })}>Approve</Button>
+                <Button tone="secondary" size="lg" onClick={() => setPick({ c, mode: "reject" })}>Reject</Button>
               </>
             ) : undefined}
           />

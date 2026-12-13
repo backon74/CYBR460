@@ -68,7 +68,7 @@ export function verifyTotp(secret: Buffer, code: string, lastUsedStep: bigint, n
 
 export const newTotpSecret = () => randomBytes(20); // 160-bit, RFC 4226 recommendation
 
-export function otpauthUri(secretB32: string, account: string, issuer = "Atrium SRA") {
+export function otpauthUri(secretB32: string, account: string, issuer = "SRAS") {
   const label = encodeURIComponent(`${issuer}:${account}`);
   return `otpauth://totp/${label}?secret=${secretB32}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 }

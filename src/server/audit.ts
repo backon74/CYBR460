@@ -188,6 +188,12 @@ async function raise(q: Q, rule: Rule, actor: string, count: number, targets: nu
     `INSERT INTO audit.escalations (alert_id, addressed_to, message) VALUES ($1, 'security-data-protection-officer', $2)`,
     [id, `${r.severity} alert ${id} for ${actor}: ${summary}`],
   );
+  // Same transaction as the event: every security officer is told at once.
+  await q.query(
+    `INSERT INTO ops.notifications (user_id, kind, title, body, data)
+     SELECT subject, 'alert.raised', $1, $2, $3::jsonb FROM idp.accounts WHERE 'auditor' = ANY(roles)`,
+    [r.severity === "HIGH" ? "High alert: suspicious activity" : "Alert: suspicious activity", `${summary} (account ${actor}).`, JSON.stringify({ alert: id, severity: r.severity })],
+  );
 }
 
 /* --------------------------------- Read side (auditor) --------------------------------- */

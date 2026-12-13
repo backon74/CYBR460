@@ -3,9 +3,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { LogOut, ShieldCheck, Clock3, Bell } from "lucide-react";
+import { LogOut, ShieldCheck, Clock3 } from "lucide-react";
 import { BrandMark } from "@/components/Brand";
 import { Avatar, DemoCodeCtx, ToastProvider } from "@/components/ui";
+import { NotificationCenter } from "@/components/notifications";
 import { UserCtx, type User } from "@/components/user";
 import { api } from "@/lib/api";
 import { ROLE_LABEL } from "@/lib/format";
@@ -26,11 +27,8 @@ const NAV: Record<string, { href: string; label: string }[]> = {
     { href: "/app/assignments", label: "Assignments" },
   ],
   auditor: [
-    { href: "/app", label: "Overview" },
-    { href: "/app/audit", label: "Audit log" },
-    { href: "/app/hunt", label: "Threat hunt" },
-    { href: "/app/lab", label: "Resilience lab" },
-    { href: "/app/users", label: "People" },
+    { href: "/app", label: "Security console" },
+    { href: "/app/audit", label: "Full activity log" },
   ],
 };
 
@@ -63,22 +61,6 @@ function SessionClock({ exp }: { exp: number }) {
       {m}:{String(s).padStart(2, "0")}
       <span className="sr-only">left in this session</span>
     </span>
-  );
-}
-
-function AlertBell() {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const load = () => api<{ open_alerts: string }>("/api/audit/stats").then((s) => setN(Number(s.open_alerts)), () => undefined);
-    load();
-    const t = setInterval(load, 20000);
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <Link href="/app" className="frost relative grid size-9 place-items-center rounded-full text-ink-2 hover:text-ink" aria-label={`${n} open alerts`}>
-      <Bell className="size-4" />
-      {n > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-seal px-1 text-[10.5px] font-semibold text-white tnum">{n}</span>}
-    </Link>
   );
 }
 
@@ -121,21 +103,34 @@ function UserMenu({ user }: { user: User }) {
   );
 }
 
+const ROLE_TITLE: Record<string, [string, string]> = {
+  auditor: ["Security", "Security console"],
+  registrar: ["Registrar", "Registrar office"],
+  advisor: ["Advisor", "Advisor workspace"],
+  student: ["Student", "Student portal"],
+};
+const primaryRole = (roles: string[]) => ["auditor", "registrar", "advisor", "student"].find((r) => roles.includes(r)) ?? "student";
+
 export function AppShell({ user, children }: { user: User; children: ReactNode }) {
   const path = usePathname();
   const items = navFor(user.roles);
+  const role = primaryRole(user.roles);
+  const [mark, chip] = ROLE_TITLE[role];
   const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
   return (
     <UserCtx.Provider value={user}>
       <DemoCodeCtx.Provider value={!!user.demoCode}>
       <ToastProvider>
-        <div className="mx-auto max-w-[1320px] px-3 pb-10 pt-4 sm:px-6 sm:pt-6">
+        {role === "auditor" && <div className="console-sky" aria-hidden />}
+        <div className={clsx("role-mark", role === "auditor" && "on-night")} aria-hidden>{mark}</div>
+        <div className={clsx("mx-auto max-w-[1320px] px-3 pb-10 pt-4 sm:px-6 sm:pt-6", role === "auditor" && "console")}>
           <div className="sheet rounded-[32px] p-3 sm:p-5">
             <header className="flex flex-wrap items-center gap-3 px-1 pb-4 sm:flex-nowrap sm:px-2">
               <Link href="/app" className="flex items-center gap-2.5 pr-2">
                 <BrandMark size={34} />
-                <span className="text-[19px] font-semibold tracking-[-0.02em]">Atrium</span>
+                <span className="brand-word text-[19px] font-semibold tracking-[0.02em]">SRAS</span>
               </Link>
+              <span className={clsx("hidden rounded-full px-3 py-1 text-[12.5px] font-semibold md:inline", role === "auditor" ? "bg-lime text-lime-ink" : "bg-ink text-white")}>{chip}</span>
               <nav className="order-last w-full overflow-x-auto sm:order-none sm:mx-auto sm:w-auto" aria-label="Main">
                 <ul className="frost flex w-max gap-1 rounded-full p-1">
                   {items.map((i) => (
@@ -156,13 +151,13 @@ export function AppShell({ user, children }: { user: User; children: ReactNode }
               </nav>
               <div className="ml-auto flex items-center gap-2 sm:ml-0">
                 <SessionClock exp={user.exp} />
-                {user.roles.includes("auditor") && <AlertBell />}
+                <NotificationCenter />
                 <UserMenu user={user} />
               </div>
             </header>
             <main className="px-0.5 sm:px-1">{children}</main>
           </div>
-          <p className="mt-4 px-4 text-center text-[12px] text-ink-2/80">
+          <p className="shell-note mt-4 px-4 text-center text-[12px] text-ink-2/80">
             Synthetic data for the CYBR460 demonstration. Names are used with the class&apos;s agreement; no grade or contact detail here is real.
           </p>
         </div>

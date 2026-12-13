@@ -1,8 +1,8 @@
 {
-  "name": "atrium-sra",
+  "name": "sras",
   "version": "1.0.0",
   "private": true,
-  "description": "Atrium: Secure Student Records & Advising (CYBR460 final project)",
+  "description": "SRAS: Secure Student Records & Advising (CYBR460 final project)",
   "scripts": {
     "dev": "next dev",
     "build": "tsx --conditions=react-server scripts/setup-db.ts && next build",

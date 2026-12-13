@@ -24,7 +24,7 @@ export class Client {
     const h = { ...headers };
     if (this.jar.size) h.cookie = [...this.jar].map(([k, v]) => `${k}=${v}`).join("; ");
     if (body !== undefined && !raw) h["content-type"] = "application/json";
-    if (csrf && method !== "GET") h["x-requested-with"] = "atrium-ui";
+    if (csrf && method !== "GET") h["x-requested-with"] = "sras-ui";
     const res = await fetch(this.base + path, { method, headers: h, body: body === undefined ? undefined : raw ? body : JSON.stringify(body), redirect: "manual" });
     for (const c of res.headers.getSetCookie?.() ?? []) {
       const [kv] = c.split(";"); const i = kv.indexOf("="); const k = kv.slice(0, i); const v = kv.slice(i + 1);

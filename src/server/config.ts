@@ -46,11 +46,11 @@ export function idpSigningKeys() {
 export const SESSION_TTL_S = 900; // SR05: 15-minute maximum token lifetime
 export const MFA_PENDING_TTL_S = 300;
 export const SERVICE_TOKEN_TTL_S = 60; // SR10
-export const IDP_ISSUER = "atrium-idp";
-export const GATEWAY_AUDIENCE = "atrium-gateway";
+export const IDP_ISSUER = "sras-idp";
+export const GATEWAY_AUDIENCE = "sras-gateway";
 export const SESSION_COOKIE = "__Host-sra_session";
 export const MFA_COOKIE = "__Host-sra_mfa";
-export const CSRF_HEADER_VALUE = "atrium-ui";
+export const CSRF_HEADER_VALUE = "sras-ui";
 
 /** Where the gateway reaches the simulated IdP. Never derived from the request Host header (SSRF / host-header injection). */
 export function idpBaseUrl(): string {

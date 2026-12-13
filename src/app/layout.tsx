@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Atrium", template: "%s · Atrium" },
+  title: { default: "SRAS", template: "%s · SRAS" },
   description: "Secure student records and advising. CYBR460 final project demonstration with synthetic data.",
   icons: { icon: "/icon.svg" },
   robots: { index: false, follow: false },

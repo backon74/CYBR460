@@ -26,11 +26,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="grid flex-1 items-center gap-10 py-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
         <section className="rise max-w-[600px]">
           <h1 className="font-display text-[44px] leading-[1.02] sm:text-[64px]">
-            Student records, opened only by the people meant to see them.
+            Your record and your advisor, in one secure place.
           </h1>
           <p className="mt-6 max-w-[520px] text-[16px] leading-relaxed text-ink-2">
-            Atrium is the CYBR460 prototype for secure student records and academic advising. Advisors propose grade corrections,
-            registrars decide them, and every decision is written to an audit log that can&apos;t be quietly edited.
+            SRAS, the Student Records and Advising System, lets students follow their grades and degree plan, talk to their
+            advisor, and see grade corrections move from request to registrar approval, with every step protected and recorded.
           </p>
           <ul className="mt-9 grid gap-4 text-[14px] text-ink-2 sm:grid-cols-3 sm:gap-5">
             <li className="flex gap-3 sm:flex-col sm:gap-2.5">

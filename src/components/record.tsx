@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { fmtCode } from "@/lib/catalog";
 import clsx from "clsx";
-import { Lock, Mail, Phone, PencilLine, ArrowRight, MessageSquarePlus } from "lucide-react";
+import { Lock, Mail, Phone, PencilLine, ArrowRight, MessageSquarePlus, Check, Hourglass, X as XIcon } from "lucide-react";
+import { play } from "@/lib/sound";
 import { api, type ApiError } from "@/lib/api";
 import { dateTime, timeAgo } from "@/lib/format";
 import { Avatar, Badge, Button, Card, CardHead, Dialog, Empty, Field, GradeChip, Mono, Notice, inputCls, useToast } from "./ui";
@@ -12,6 +14,7 @@ export interface RecordData {
   contact: { phone: string | null; personalEmail: string | null } | null;
   advisor: { id: string; name: string; honorific: string | null; email: string } | null;
   enrollments: Enrollment[];
+  pending: { enrollment_id: string; current_grade: string; proposed_grade: string; status: string; created_at: string }[];
   history: { correction_id: string; old_grade: string; new_grade: string; applied_at: string; course_code: string; term: string; requested_by_name: string; approved_by_name: string }[];
   summary: { gpa: number | null; credits: number; inProgress: number };
 }
@@ -20,7 +23,7 @@ export const GRADES = ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "
 
 export function PageHead({ title, sub, actions, serif = true }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; serif?: boolean }) {
   return (
-    <div className="rise flex flex-wrap items-end justify-between gap-4 px-2 pb-5 pt-2 sm:px-3">
+    <div className="page-head rise flex flex-wrap items-end justify-between gap-4 px-2 pb-5 pt-2 sm:px-3">
       <div className="min-w-0">
         <h1 className={clsx(serif ? "font-display text-[38px] leading-[1.05] sm:text-[46px]" : "text-[28px] font-semibold tracking-[-0.02em]")}>{title}</h1>
         {sub && <p className="mt-1.5 text-[14.5px] text-ink-2">{sub}</p>}
@@ -53,7 +56,7 @@ export function standing(gpa: number | null) {
   if (gpa === null) return { label: "No grades yet", tone: "neutral" as const };
   if (gpa >= 3.5) return { label: "Dean's list", tone: "moss" as const };
   if (gpa >= 2) return { label: "Good standing", tone: "sea" as const };
-  return { label: "Academic warning", tone: "seal" as const };
+  return { label: "Academic probation", tone: "seal" as const };
 }
 
 export function AccessDenied({ error }: { error: ApiError }) {
@@ -72,7 +75,39 @@ export function AccessDenied({ error }: { error: ApiError }) {
   );
 }
 
-export function Transcript({ enrollments, onCorrect }: { enrollments: Enrollment[]; onCorrect?: (e: Enrollment) => void }) {
+/** Three-step tracker used wherever a correction appears: Submitted, Registrar review, Grade updated. */
+export function CorrectionSteps({ status, compact }: { status: string; compact?: boolean }) {
+  const stopped = status === "rejected" || status === "failed";
+  const steps = [
+    { label: "Submitted", state: "done" },
+    { label: stopped ? (status === "rejected" ? "Rejected" : "Closed") : "Registrar review", state: status === "approved" ? "done" : stopped ? "stopped" : "active" },
+    { label: "Grade updated", state: status === "approved" ? "done" : "todo" },
+  ];
+  return (
+    <ol className={clsx("flex items-center", compact ? "gap-1.5" : "gap-2")}>
+      {steps.map((s, i) => (
+        <li key={i} className="flex items-center gap-1.5">
+          {i > 0 && <span className={clsx("h-0.5 rounded-full", compact ? "w-4" : "w-8", s.state === "todo" ? "bg-ink/10" : s.state === "stopped" ? "bg-seal/50" : "bg-moss/60")} />}
+          <span
+            className={clsx(
+              "grid shrink-0 place-items-center rounded-full",
+              compact ? "size-5" : "size-7",
+              s.state === "done" && "bg-moss text-white",
+              s.state === "active" && "pending-pulse bg-amber text-white",
+              s.state === "stopped" && "bg-seal text-white",
+              s.state === "todo" && "border-2 border-dashed border-ink/20 text-ink-3",
+            )}
+          >
+            {s.state === "done" ? <Check className={compact ? "size-3" : "size-4"} /> : s.state === "active" ? <Hourglass className={compact ? "size-3" : "size-3.5"} /> : s.state === "stopped" ? <XIcon className={compact ? "size-3" : "size-4"} /> : null}
+          </span>
+          <span className={clsx("whitespace-nowrap font-medium", compact ? "text-[11.5px]" : "text-[13px]", s.state === "active" ? "text-amber" : s.state === "stopped" ? "text-seal" : s.state === "done" ? "text-moss" : "text-ink-3")}>{s.label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function Transcript({ enrollments, onCorrect, pending = [] }: { enrollments: Enrollment[]; onCorrect?: (e: Enrollment) => void; pending?: RecordData["pending"] }) {
   const terms = useMemo(() => {
     const m = new Map<string, Enrollment[]>();
     for (const e of enrollments) m.set(e.term, [...(m.get(e.term) ?? []), e]);
@@ -91,18 +126,29 @@ export function Transcript({ enrollments, onCorrect }: { enrollments: Enrollment
             </div>
             <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
               {rows.map((r) => (
-                <li key={r.id} className="group flex items-center gap-3 px-4 py-3">
-                  <Mono className="w-[68px] shrink-0">{r.course_code}</Mono>
+                <li key={r.id} className={clsx("group flex flex-wrap items-center gap-3 px-4 py-3 transition-colors", pending.some((p) => p.enrollment_id === r.id) ? "bg-amber-soft/50" : "hover:bg-ink/[0.02]")}>
+                  <Mono className="w-[68px] shrink-0">{fmtCode(r.course_code)}</Mono>
                   <span className="min-w-0 flex-1 truncate text-[14px]">{r.title}</span>
                   <span className="hidden w-10 text-right text-[12.5px] text-ink-3 tnum sm:block">{r.credits} cr</span>
-                  {onCorrect && r.grade ? (
-                    <button
-                      onClick={() => onCorrect(r)}
-                      className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-medium text-sea opacity-70 transition-opacity hover:bg-sea-soft group-hover:opacity-100 focus-visible:opacity-100"
-                    >
-                      <PencilLine className="size-3.5" /> Correct
-                    </button>
-                  ) : null}
+                  {(() => {
+                    const p = pending.find((x) => x.enrollment_id === r.id);
+                    if (p)
+                      return (
+                        <span className="pending-pulse inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-1 text-[12px] font-semibold text-white">
+                          <Hourglass className="size-3.5" /> Awaiting registrar: {p.current_grade} to {p.proposed_grade}
+                        </span>
+                      );
+                    if (onCorrect && r.grade)
+                      return (
+                        <button
+                          onClick={() => onCorrect(r)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-sea/25 bg-sea-soft px-3 py-1.5 text-[12.5px] font-semibold text-sea transition-all hover:scale-105 hover:bg-sea hover:text-white"
+                        >
+                          <PencilLine className="size-3.5" /> Request correction
+                        </button>
+                      );
+                    return null;
+                  })()}
                   <GradeChip grade={r.grade} />
                 </li>
               ))}
@@ -125,7 +171,7 @@ export function GradeHistory({ history }: { history: RecordData["history"] }) {
           {history.map((h) => (
             <li key={h.correction_id} className="rounded-2xl bg-ink/[0.03] p-3.5">
               <div className="flex items-center gap-2.5">
-                <Mono>{h.course_code}</Mono>
+                <Mono>{fmtCode(h.course_code)}</Mono>
                 <span className="text-[12.5px] text-ink-3">{h.term}</span>
                 <span className="ml-auto flex items-center gap-1.5">
                   <GradeChip grade={h.old_grade} />
@@ -202,16 +248,18 @@ export function CorrectionDialog({ target, studentName, onClose, onDone }: { tar
   const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<ApiError | null>(null);
+  const [done, setDone] = useState<{ from: string; to: string; course: string } | null>(null);
   const toast = useToast();
-  const reset = () => { setGrade(""); setWhy(""); setErr(null); };
+  const reset = () => { setGrade(""); setWhy(""); setErr(null); setDone(null); };
   const submit = async () => {
     if (!target) return;
     setBusy(true);
     setErr(null);
     try {
       await api("/api/corrections", { body: { enrollmentId: target.id, expectedCurrentGrade: target.grade, proposedGrade: grade, justification: why } });
-      toast("moss", "Correction submitted for registrar review");
-      reset();
+      setDone({ from: target.grade!, to: grade, course: target.title });
+      play("success");
+      toast("moss", "Correction sent to the registrar");
       onDone();
     } catch (e) {
       setErr(e as ApiError);
@@ -220,13 +268,28 @@ export function CorrectionDialog({ target, studentName, onClose, onDone }: { tar
     }
   };
   return (
-    <Dialog open={!!target} onClose={() => { reset(); onClose(); }} title="Propose a grade correction">
-      {target && (
+    <Dialog open={!!target || !!done} onClose={() => { reset(); onClose(); }} title={done ? "Sent to the registrar" : "Request a grade correction"}>
+      {done && (
+        <div className="space-y-6 text-center">
+          <svg viewBox="0 0 64 64" className="pop mx-auto size-20" aria-hidden>
+            <circle cx="32" cy="32" r="30" fill="#d5f06b" />
+            <path d="M19 33l9 9 17-19" fill="none" stroke="#2a3606" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className="draw-check" />
+          </svg>
+          <div>
+            <p className="text-[16px] font-medium">{done.course}</p>
+            <div className="mt-3 flex items-center justify-center gap-3"><GradeChip grade={done.from} size="lg" /><ArrowRight className="size-5 text-ink-3" /><GradeChip grade={done.to} size="lg" /></div>
+          </div>
+          <div className="flex justify-center rounded-2xl bg-ink/[0.035] p-4"><CorrectionSteps status="pending" /></div>
+          <p className="text-[13.5px] text-ink-2">The grade won&apos;t change until a registrar approves it. You and the student will be notified the moment it&apos;s decided.</p>
+          <Button tone="primary" size="lg" className="w-full" onClick={() => { reset(); onClose(); }}>Done</Button>
+        </div>
+      )}
+      {target && !done && (
         <div className="space-y-5">
           <div className="flex items-center gap-3 rounded-2xl bg-ink/[0.035] p-4">
             <div className="min-w-0 flex-1">
               <p className="font-medium">{target.title}</p>
-              <p className="text-[13px] text-ink-3">{studentName}, <span className="font-mono">{target.course_code}</span>, {target.term}</p>
+              <p className="text-[13px] text-ink-3">{studentName}, <span className="font-mono">{fmtCode(target.course_code)}</span>, {target.term}</p>
             </div>
             <GradeChip grade={target.grade} size="lg" />
             <ArrowRight className="size-4 text-ink-3" />
@@ -257,7 +320,7 @@ export function CorrectionDialog({ target, studentName, onClose, onDone }: { tar
           <Notice>Advisors can&apos;t change grades directly. A registrar must approve this request, and you can&apos;t approve your own.</Notice>
           <div className="flex justify-end gap-2">
             <Button tone="ghost" onClick={() => { reset(); onClose(); }}>Cancel</Button>
-            <Button tone="primary" loading={busy} disabled={!grade || why.trim().length < 20} onClick={submit}>Submit for review</Button>
+            <Button tone="primary" size="lg" loading={busy} disabled={!grade || why.trim().length < 20} onClick={submit}>Send to registrar</Button>
           </div>
         </div>
       )}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Dynamic security probe (DAST) for Atrium. Authorised testing of our own deployment only.
+ * Dynamic security probe (DAST) for SRAS. Authorised testing of our own deployment only.
  *   BASE=https://<your-app>.vercel.app DEMO_PASSWORD=... node scripts/dast-probe.mjs
  * Uses only the synthetic probe account (probe.test, S24009999). On first run it enrolls that
  * account's MFA and keeps the secret in .data/probe-secret.json (git-ignored).
