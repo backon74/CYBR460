@@ -41,8 +41,8 @@ export function GpaDial({ gpa, credits }: { gpa: number | null; credits: number 
   return (
     <div className="relative grid size-[150px] place-items-center">
       <svg viewBox="0 0 128 128" className="absolute inset-0 -rotate-[225deg]" aria-hidden>
-        <circle cx="64" cy="64" r={r} fill="none" stroke="rgb(20 33 43 / 0.07)" strokeWidth="10" strokeDasharray={`${arc} ${c}`} strokeLinecap="round" />
-        <circle cx="64" cy="64" r={r} fill="none" stroke="#14212b" strokeWidth="10" strokeDasharray={`${arc * pct} ${c}`} strokeLinecap="round" className="transition-[stroke-dasharray] duration-700" />
+        <circle cx="64" cy="64" r={r} fill="none" stroke="rgb(19 41 75 / 0.07)" strokeWidth="10" strokeDasharray={`${arc} ${c}`} strokeLinecap="round" />
+        <circle cx="64" cy="64" r={r} fill="none" stroke="#13294B" strokeWidth="10" strokeDasharray={`${arc * pct} ${c}`} strokeLinecap="round" className="transition-[stroke-dasharray] duration-700" />
       </svg>
       <div className="text-center">
         <p className="font-display text-[42px] leading-none tnum">{gpa?.toFixed(2) ?? "—"}</p>
@@ -272,8 +272,8 @@ export function CorrectionDialog({ target, studentName, onClose, onDone }: { tar
       {done && (
         <div className="space-y-6 text-center">
           <svg viewBox="0 0 64 64" className="pop mx-auto size-20" aria-hidden>
-            <circle cx="32" cy="32" r="30" fill="#d5f06b" />
-            <path d="M19 33l9 9 17-19" fill="none" stroke="#2a3606" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className="draw-check" />
+            <circle cx="32" cy="32" r="30" fill="#FFB38A" />
+            <path d="M19 33l9 9 17-19" fill="none" stroke="#5A2410" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className="draw-check" />
           </svg>
           <div>
             <p className="text-[16px] font-medium">{done.course}</p>

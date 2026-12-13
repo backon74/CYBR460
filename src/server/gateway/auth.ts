@@ -117,7 +117,7 @@ export async function enrollStart(g: Gw) {
     return idpFailure(g, e, "enroll");
   }
   if (!r.secret || !r.uri) throw new AppError(409, "wrong_stage", "Start sign-in again.");
-  const svg = await QRCode.toString(r.uri, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#14212bff", light: "#00000000" } });
+  const svg = await QRCode.toString(r.uri, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#13294Bff", light: "#00000000" } });
   return {
     qr: `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`,
     secret: r.secret.match(/.{1,4}/g)!.join(" "),

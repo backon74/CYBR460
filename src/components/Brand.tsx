@@ -2,8 +2,8 @@
 export function BrandMark({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
-      <rect width="64" height="64" rx="18" fill="#14212B" />
-      <rect x="17" y="19" width="30" height="6" rx="3" fill="#D5F06B" />
+      <rect width="64" height="64" rx="18" fill="#13294B" />
+      <rect x="17" y="19" width="30" height="6" rx="3" fill="#FFB38A" />
       <rect x="17" y="29" width="22" height="6" rx="3" fill="#fff" opacity=".9" />
       <rect x="17" y="39" width="26" height="6" rx="3" fill="#fff" opacity=".55" />
     </svg>

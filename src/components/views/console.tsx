@@ -72,8 +72,8 @@ function Alerts({ name }: { name: (id?: string | null) => string }) {
       n={1}
       icon={<ShieldAlert className="size-5" />}
       title="Live alerts"
-      what="SRAS watches every refused request. When the same account keeps getting refused, an alert appears here instantly, with a sound."
-      tryIt={<>sign in as <span className="font-mono">student.test</span> in another window and open five other students&apos; records (change the ID in the address bar).</>}
+      what="Repeated refused requests from one account raise an alert here, with a sound."
+      tryIt={<>as <span className="font-mono">student.test</span>, open five other students&apos; records.</>}
     >
       {!alerts.data ? <Rows n={2} /> : open.length === 0 ? (
         <Empty title="No open alerts" icon={<ShieldCheck className="size-7 text-moss" />}>Everything is quiet. Run the &quot;try it&quot; step above and watch this space.</Empty>
@@ -140,8 +140,8 @@ function LogCheck() {
     <Step
       n={2}
       icon={<Fingerprint className="size-5" />}
-      title="Prove the log hasn't been changed"
-      what="Every action is written to a log where each entry is sealed to the one before it, like links in a chain. Change or delete one entry and the check fails."
+      title="Prove the log is untouched"
+      what="Each log entry is sealed to the one before it. Change one and the check fails."
     >
       <div className="flex items-center gap-[3px]" key={run} aria-label="The latest log entries">
         {blocks.map((b, i) => {
@@ -156,10 +156,10 @@ function LogCheck() {
         {edit && <Notice tone={edit.blocked ? "moss" : "seal"} title={edit.blocked ? "The database refused the edit" : "The edit went through"}>{edit.blocked ? "Log entries can't be changed or deleted, even directly in the database." : edit.message}</Notice>}
         {!res && !edit && <p className="text-[13.5px] text-ink-3">Press a button below. Each one takes a second.</p>}
       </div>
-      <div className="mt-4 grid gap-2 sm:grid-cols-3">
+      <div className="mt-4 grid gap-2 sm:grid-cols-3 [&>button]:px-2">
         <Button tone="primary" loading={busy === "ok"} onClick={() => check(false)}>Check the log</Button>
         <Button loading={busy === "sim"} onClick={() => check(true)}>Pretend it was edited</Button>
-        <Button loading={busy === "edit"} onClick={tryEdit}>Try to edit it for real</Button>
+        <Button loading={busy === "edit"} onClick={tryEdit}>Try to edit it</Button>
       </div>
     </Step>
   );
@@ -167,9 +167,9 @@ function LogCheck() {
 
 /* ------------------------------ Step 3: break things ------------------------------ */
 const PARTS = [
-  { target: "idp", icon: PlugZap, title: "Sign-in service", what: "Nobody can sign in, and no error details leak.", test: "open a private window and try to sign in.", modes: [["outage", "Turn it off"], ["timeout", "Make it slow"], ["malformed", "Send garbage"], ["forged", "Send a fake pass"]] },
-  { target: "pdp", icon: LockKeyhole, title: "Permission checker", what: "Every record request is refused. Never allowed.", test: "as a student, open My record.", modes: [["outage", "Turn it off"]] },
-  { target: "audit", icon: DatabaseZap, title: "Log writer", what: "Grade changes are refused, because they can't be recorded.", test: "as an advisor, request a correction.", modes: [["outage", "Turn it off"]] },
+  { target: "idp", icon: PlugZap, title: "Sign-in service", what: "Nobody can sign in.", test: "try to sign in from a private window.", modes: [["outage", "Turn off"]] },
+  { target: "pdp", icon: LockKeyhole, title: "Permission checker", what: "Every record request is refused.", test: "as a student, open My record.", modes: [["outage", "Turn off"]] },
+  { target: "audit", icon: DatabaseZap, title: "Log writer", what: "Grade changes are refused.", test: "as an advisor, request a correction.", modes: [["outage", "Turn off"]] },
 ] as const;
 
 function BreakIt() {
@@ -192,7 +192,7 @@ function BreakIt() {
       n={3}
       icon={<Wrench className="size-5" />}
       title="Break something on purpose"
-      what="A secure system has to fail safely. Switch off one part, try to use SRAS, and see that it refuses instead of letting people through. Each switch turns itself back on after 2 minutes."
+      what="Turn a part off and SRAS refuses instead of letting people through. It turns back on by itself after 2 minutes."
       
     >
       <div className="grid gap-3 md:grid-cols-3">
@@ -258,7 +258,7 @@ function describe(e: Ev, name: (id?: string | null) => string): { text: string; 
   }
 }
 
-function Activity({ name }: { name: (id?: string | null) => string }) {
+export function Activity({ name }: { name: (id?: string | null) => string }) {
   const ev = useApi<Ev[]>("/api/audit/events?limit=14");
   useEffect(() => { const t = setInterval(() => void ev.reload(), 5000); return () => clearInterval(t); }, [ev]);
   return (
@@ -283,7 +283,7 @@ function Activity({ name }: { name: (id?: string | null) => string }) {
 }
 
 /* ------------------------------ Reset someone's sign-in app ------------------------------ */
-function ResetApp({ users, reload }: { users: Acct[] | null; reload: () => void }) {
+export function ResetApp({ users, reload }: { users: Acct[] | null; reload: () => void }) {
   const me = useUser();
   const [who, setWho] = useState("");
   const [code, setCode] = useState("");
@@ -323,22 +323,20 @@ function ResetApp({ users, reload }: { users: Acct[] | null; reload: () => void 
 
 export function SecurityConsole() {
   const user = useUser();
-  const { name, users } = useNames();
+  const { name } = useNames();
   return (
     <>
       <PageHead
         title={`${greeting()}, ${politeName(user.name, user.honorific)}`}
-        sub="This is the security console. Walk through the four steps to show how SRAS spots attacks, protects its records and fails safely."
+        sub="Three things to show: alerts, a tamper-proof log, and failing safely."
       />
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-12">
         <div className="lg:col-span-7"><Safe label="alerts"><Alerts name={name} /></Safe></div>
         <div className="lg:col-span-5"><Safe label="log"><LogCheck /></Safe></div>
         <div className="lg:col-span-12"><Safe label="break"><BreakIt /></Safe></div>
-        <div className="lg:col-span-7"><Safe label="activity"><Activity name={name} /></Safe></div>
-        <div className="lg:col-span-5"><Safe label="reset"><ResetApp users={users.data} reload={users.reload} /></Safe></div>
       </div>
       <p className="mt-4 text-center text-[12.5px] text-white/55">
-        For the written report: <Link href="/app/hunt" className="underline">threat hunt results</Link> and <Link href="/app/lab" className="underline">detailed failure tests</Link>.
+        <Link href="/app/audit" className="underline">Full activity log</Link>, <Link href="/app/users" className="underline">reset someone&apos;s sign-in app</Link>, <Link href="/app/hunt" className="underline">threat hunt</Link>.
       </p>
     </>
   );

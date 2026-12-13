@@ -98,7 +98,7 @@ export function TermGpaChart({ a }: { a: Academics }) {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Term GPAs: ${a.byTerm.map((t) => `${t.term} ${t.gpa?.toFixed(2) ?? "in progress"}`).join(", ")}`}>
         {[0, 1, 2, 3, 4].map((v) => (
           <g key={v}>
-            <line x1={padL} x2={W} y1={y(v)} y2={y(v)} stroke="rgb(20 33 43 / 0.07)" strokeDasharray={v === 0 ? undefined : "3 4"} />
+            <line x1={padL} x2={W} y1={y(v)} y2={y(v)} stroke="rgb(19 41 75 / 0.07)" strokeDasharray={v === 0 ? undefined : "3 4"} />
             <text x={padL - 10} y={y(v) + 4} textAnchor="end" className="fill-ink-3 text-[11px] tnum">{v.toFixed(1)}</text>
           </g>
         ))}
@@ -110,7 +110,7 @@ export function TermGpaChart({ a }: { a: Academics }) {
               {t.current ? (
                 <rect x={x} y={padT} width={bw} height={H - padT - padB} rx={8} fill="none" stroke="rgb(43 100 135 / 0.35)" strokeDasharray="4 4" />
               ) : (
-                <rect x={x} y={y(v)} width={bw} height={y(0) - y(v)} rx={8} fill={v >= 3.5 ? "#14212b" : "#46535f"} opacity={v >= 3.5 ? 1 : 0.55} />
+                <rect x={x} y={y(v)} width={bw} height={y(0) - y(v)} rx={8} fill={v >= 3.5 ? "#13294B" : "#46535f"} opacity={v >= 3.5 ? 1 : 0.55} />
               )}
               <text x={x + bw / 2} y={t.current ? padT + (H - padT - padB) / 2 + 4 : y(0) - 10} textAnchor="middle" className={clsx("text-[11.5px] font-semibold tnum", t.current ? "fill-sea" : "fill-white")}>
                 {t.current ? "now" : v.toFixed(2)}
@@ -119,8 +119,8 @@ export function TermGpaChart({ a }: { a: Academics }) {
             </g>
           );
         })}
-        {pts.length > 1 && <polyline points={pts.map((p) => p.join(",")).join(" ")} fill="none" stroke="#b9d94a" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />}
-        {pts.map(([px, py], i) => <circle key={i} cx={px} cy={py} r={4} fill="#d5f06b" stroke="#2a3606" strokeWidth={1.5} />)}
+        {pts.length > 1 && <polyline points={pts.map((p) => p.join(",")).join(" ")} fill="none" stroke="#F28B5B" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />}
+        {pts.map(([px, py], i) => <circle key={i} cx={px} cy={py} r={4} fill="#FFB38A" stroke="#5A2410" strokeWidth={1.5} />)}
       </svg>
       <div className="mt-2 flex flex-wrap gap-4 text-[12px] text-ink-3">
         <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-ink" />Term GPA 3.50 or higher</span>

@@ -230,8 +230,8 @@ function DecisionDialog({ c, mode, onClose, onDone }: { c: Correction | null; mo
       {done && (
         <div className="space-y-6 text-center">
           <svg viewBox="0 0 64 64" className="pop mx-auto size-20" aria-hidden>
-            <circle cx="32" cy="32" r="30" fill={doneMode === "approve" ? "#d5f06b" : "#fbe5e1"} />
-            {doneMode === "approve" ? <path d="M19 33l9 9 17-19" fill="none" stroke="#2a3606" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className="draw-check" /> : <path d="M23 23l18 18M41 23L23 41" fill="none" stroke="#b93a30" strokeWidth="5" strokeLinecap="round" className="draw-check" />}
+            <circle cx="32" cy="32" r="30" fill={doneMode === "approve" ? "#FFB38A" : "#fbe5e1"} />
+            {doneMode === "approve" ? <path d="M19 33l9 9 17-19" fill="none" stroke="#5A2410" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className="draw-check" /> : <path d="M23 23l18 18M41 23L23 41" fill="none" stroke="#b93a30" strokeWidth="5" strokeLinecap="round" className="draw-check" />}
           </svg>
           <div>
             <p className="text-[16px] font-medium">{done.student_name}, {done.course_title}</p>

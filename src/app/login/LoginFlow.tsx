@@ -211,7 +211,7 @@ export function LoginFlow({ expired, demoCode }: { expired: boolean; demoCode: b
             </Button>
           </div>
           <label className="flex items-center gap-2.5 text-[14px] text-ink-2">
-            <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-4 accent-[#14212b]" />
+            <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-4 accent-[#13294B]" />
             I&apos;ve saved these codes somewhere safe
           </label>
           <Button tone="primary" size="lg" className="w-full" disabled={!saved} onClick={enterApp}>

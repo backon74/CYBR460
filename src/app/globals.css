@@ -8,13 +8,13 @@
   --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
-  --color-ink: #14212b;
+  --color-ink: #13294B;
   --color-ink-2: #46535f;
   --color-ink-3: #7b8692;
-  --color-line: rgb(20 33 43 / 0.09);
-  --color-lime: #d5f06b;
-  --color-lime-deep: #b9d94a;
-  --color-lime-ink: #2a3606;
+  --color-line: rgb(19 41 75 / 0.09);
+  --color-lime: #FFC09B;
+  --color-lime-deep: #F28B5B;
+  --color-lime-ink: #5A2410;
   --color-sea: #2b6487;
   --color-sea-soft: #e3eef5;
   --color-seal: #b93a30;
@@ -89,7 +89,7 @@
 .card {
   background: rgb(251 252 253 / 0.86);
   border: 1px solid rgb(255 255 255 / 0.9);
-  box-shadow: 0 1px 0 rgb(20 33 43 / 0.03), 0 8px 24px -16px rgb(20 33 43 / 0.18);
+  box-shadow: 0 1px 0 rgb(19 41 75 / 0.03), 0 8px 24px -16px rgb(19 41 75 / 0.18);
 }
 .frost {
   background: rgb(255 255 255 / 0.55);
@@ -107,7 +107,7 @@
 .live-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
 @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
 .skeleton {
-  background: linear-gradient(90deg, rgb(20 33 43 / 0.05) 25%, rgb(20 33 43 / 0.09) 50%, rgb(20 33 43 / 0.05) 75%);
+  background: linear-gradient(90deg, rgb(19 41 75 / 0.05) 25%, rgb(19 41 75 / 0.09) 50%, rgb(19 41 75 / 0.05) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
   border-radius: 8px;
@@ -117,7 +117,7 @@
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
 
-dialog::backdrop { background: rgb(20 33 43 / 0.28); backdrop-filter: blur(3px); }
+dialog::backdrop { background: rgb(19 41 75 / 0.28); backdrop-filter: blur(3px); }
 
 /* ---------- Live moments: notifications, confirmations, alerts ---------- */
 @keyframes slide-in { from { opacity: 0; transform: translateX(40px) scale(0.97); } to { opacity: 1; transform: none; } }
@@ -127,7 +127,7 @@ dialog::backdrop { background: rgb(20 33 43 / 0.28); backdrop-filter: blur(3px);
 .pop-late { animation: pop 620ms 260ms var(--ease-out-soft) both; }
 @keyframes burst { 0% { opacity: 0.9; transform: scale(0.3); } 100% { opacity: 0; transform: scale(1.9); } }
 .burst { animation: burst 1300ms 200ms ease-out both; }
-@keyframes alert-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(185 58 48 / 0.0), 0 28px 60px -20px rgb(20 33 43 / 0.55); } 50% { box-shadow: 0 0 0 8px rgb(185 58 48 / 0.18), 0 28px 60px -20px rgb(20 33 43 / 0.55); } }
+@keyframes alert-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(185 58 48 / 0.0), 0 28px 60px -20px rgb(19 41 75 / 0.55); } 50% { box-shadow: 0 0 0 8px rgb(185 58 48 / 0.18), 0 28px 60px -20px rgb(19 41 75 / 0.55); } }
 .alert-glow { animation: alert-glow 1.6s ease-in-out 4; }
 @keyframes bell-shake { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-14deg); } }
 .bell-shake { animation: bell-shake 2.4s ease-in-out infinite; transform-origin: 50% 10%; }
@@ -140,7 +140,7 @@ dialog::backdrop { background: rgb(20 33 43 / 0.28); backdrop-filter: blur(3px);
 
 /* Interactive surfaces lift a little under the pointer. */
 .lift { transition: transform 220ms var(--ease-out-soft), box-shadow 220ms var(--ease-out-soft), background-color 160ms; }
-.lift:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -22px rgb(20 33 43 / 0.4); }
+.lift:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -22px rgb(19 41 75 / 0.4); }
 
 /* Role title set into the sky behind the glass sheet. */
 .role-mark {
@@ -153,7 +153,7 @@ dialog::backdrop { background: rgb(20 33 43 / 0.28); backdrop-filter: blur(3px);
 .console-sky {
   position: fixed; inset: 0; z-index: -1;
   background:
-    radial-gradient(900px 520px at 85% -10%, rgb(213 240 107 / 0.16), transparent 60%),
+    radial-gradient(900px 520px at 85% -10%, rgb(255 179 138 / 0.16), transparent 60%),
     radial-gradient(800px 500px at 0% 110%, rgb(43 100 135 / 0.45), transparent 60%),
     linear-gradient(180deg, #0f1b25 0%, #15283a 55%, #1c3346 100%);
 }

@@ -44,7 +44,7 @@ function GradeModal({ n, onClose }: { n: N; onClose: () => void }) {
         <p className="text-[13.5px] text-ink-3">{fmtCode(n.data.course)}, {n.data.term}. Your GPA and transcript are already updated.</p>
         <div className="mt-7 flex justify-center gap-2">
           <button onClick={onClose} className="h-11 rounded-full px-5 text-[14px] font-medium text-ink-2 hover:bg-ink/5">Close</button>
-          <Link href="/app/record" onClick={onClose} className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-[14px] font-medium text-white hover:bg-[#22323f]">View my record <ArrowRight className="size-4" /></Link>
+          <Link href="/app/record" onClick={onClose} className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-[14px] font-medium text-white hover:bg-[#1D3A63]">View my record <ArrowRight className="size-4" /></Link>
         </div>
       </div>
     </div>
@@ -85,6 +85,8 @@ export function NotificationCenter() {
     const fresh = list.filter((n) => !n.read_at && !seen.current.has(n.id)).reverse();
     fresh.forEach((n) => seen.current.add(n.id));
     if (!fresh.length) return;
+    // Shown once: mark as read right away so it never pops up again on another page or after a reload.
+    void api("/api/notifications", { body: { ids: fresh.map((n) => n.id) } }).catch(() => undefined);
     const kinds = [...new Set(fresh.map((n) => n.kind))];
     kinds.forEach(announce);
     const grade = fresh.find((n) => n.kind === "grade.changed");
@@ -173,7 +175,7 @@ export function NotificationCenter() {
                   <p className="text-[15px] font-semibold leading-tight">{n.title}</p>
                   <p className="mt-1 text-[13.5px] leading-snug text-ink-2">{n.body}</p>
                   <div className="mt-3 flex gap-2">
-                    <Link href={L.href} onClick={() => dismiss(n)} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[12.5px] font-medium text-white hover:bg-[#22323f]">{L.cta} <ArrowRight className="size-3.5" /></Link>
+                    <Link href={L.href} onClick={() => dismiss(n)} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[12.5px] font-medium text-white hover:bg-[#1D3A63]">{L.cta} <ArrowRight className="size-3.5" /></Link>
                     <button onClick={() => dismiss(n)} className="h-8 rounded-full px-3 text-[12.5px] font-medium text-ink-2 hover:bg-ink/5">Dismiss</button>
                   </div>
                 </div>

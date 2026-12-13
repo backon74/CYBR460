@@ -22,7 +22,7 @@ export function Button({
         size === "sm" && "h-8 px-3.5 text-[13px]",
         size === "md" && "h-10 px-4.5 text-sm",
         size === "lg" && "h-12 px-6 text-[15px]",
-        tone === "primary" && "bg-ink text-white hover:bg-[#22323f] shadow-[0_6px_16px_-8px_rgb(20_33_43/0.6)]",
+        tone === "primary" && "bg-ink text-white hover:bg-[#1D3A63] shadow-[0_6px_16px_-8px_rgb(20_33_43/0.6)]",
         tone === "approve" && "bg-lime text-lime-ink hover:bg-lime-deep",
         tone === "secondary" && "bg-white/90 text-ink border border-line hover:bg-white",
         tone === "ghost" && "text-ink-2 hover:bg-ink/5 hover:text-ink",
