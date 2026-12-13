@@ -1,0 +1,182 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight, MessageSquarePlus, ShieldCheck } from "lucide-react";
+import { api, useApi, type ApiError } from "@/lib/api";
+import { greeting, firstName, timeAgo, politeName } from "@/lib/format";
+import { useUser, has } from "@/components/user";
+import { Avatar, Badge, Button, Card, CardHead, Dialog, Empty, Field, GradeChip, Notice, Rows, Skeleton, StatusBadge, inputCls, useToast } from "@/components/ui";
+import { AccessDenied, AdvisorCard, CorrectionDialog, GradeHistory, NotesPanel, PageHead, ProfileCard, Transcript, type Enrollment, type RecordData } from "@/components/record";
+
+export interface AdvisingRow { id: string; topic: string; message: string; status: string; response: string | null; created_at: string; responded_at: string | null; advisor_name?: string; student_name?: string; student_id: string }
+
+export function AskDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
+  const [topic, setTopic] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const toast = useToast();
+  const send = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await api("/api/advising", { body: { topic, message } });
+      toast("moss", "Question sent to your advisor");
+      setTopic("");
+      setMessage("");
+      onDone();
+    } catch (e) {
+      setErr((e as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog open={open} onClose={onClose} title="Ask your advisor">
+      <div className="space-y-4">
+        <Field label="Topic" htmlFor="t"><input id="t" className={inputCls} value={topic} onChange={(e) => setTopic(e.target.value.slice(0, 80))} placeholder="Course load next term" /></Field>
+        <Field label="Your question" hint="Plain text. Your advisor usually replies within two working days." htmlFor="m">
+          <textarea id="m" rows={5} className={`${inputCls} h-auto py-3 leading-relaxed`} value={message} onChange={(e) => setMessage(e.target.value.slice(0, 1000))} />
+        </Field>
+        {err && <Notice tone="seal">{err}</Notice>}
+        <div className="flex justify-end gap-2">
+          <Button tone="ghost" onClick={onClose}>Cancel</Button>
+          <Button tone="primary" loading={busy} disabled={topic.trim().length < 3 || message.trim().length < 10} onClick={send}>Send question</Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+export function StudentOverview() {
+  const user = useUser();
+  const rec = useApi<RecordData>(`/api/students/${user.id}/record`);
+  const adv = useApi<AdvisingRow[]>("/api/advising");
+  const me = useApi<{ recentSignIns: { seq: number; at: string; action: string; outcome: string; ip: string | null }[] }>("/api/me");
+  const [ask, setAsk] = useState(false);
+  const d = rec.data;
+  const current = d?.enrollments.filter((e) => !e.grade) ?? [];
+  const lastOk = me.data?.recentSignIns.filter((e) => e.action === "auth.success")[1];
+
+  return (
+    <>
+      <PageHead
+        title={`${greeting()}, ${firstName(user.name)}`}
+        sub={d ? `Fall 2026 is in progress: ${current.length} courses, ${current.reduce((s, c) => s + c.credits, 0)} credits.` : "Loading your record…"}
+        actions={<Button tone="primary" onClick={() => setAsk(true)}><MessageSquarePlus className="size-4" /> Ask your advisor</Button>}
+      />
+      {rec.error ? <AccessDenied error={rec.error} /> : (
+        <div className="grid gap-3 lg:grid-cols-12 sm:gap-4">
+          <div className="space-y-3 sm:space-y-4 lg:col-span-8">
+            {d ? <ProfileCard data={d} /> : <Skeleton className="h-[190px] rounded-[22px]" />}
+            <Card>
+              <CardHead title="This term" hint="Grades appear after the registrar publishes them." action={<Link href="/app/record" className="flex items-center gap-1 text-[13px] font-medium text-sea hover:underline">Full record <ArrowUpRight className="size-3.5" /></Link>} />
+              {!d ? <Rows n={4} /> : (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {current.map((c) => (
+                    <div key={c.id} className="rounded-2xl border border-line bg-white p-4">
+                      <div className="flex items-center justify-between"><span className="font-mono text-[12.5px] text-ink-3">{c.course_code}</span><GradeChip grade={null} /></div>
+                      <p className="mt-2 font-medium leading-snug">{c.title}</p>
+                      <p className="text-[12.5px] text-ink-3">{c.credits} credits</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
+          <div className="space-y-3 sm:space-y-4 lg:col-span-4">
+            {d ? <AdvisorCard advisor={d.advisor} onAsk={() => setAsk(true)} /> : <Skeleton className="h-[180px] rounded-[22px]" />}
+            <Card>
+              <CardHead title="Your questions" action={<Link href="/app/advising" className="text-[13px] font-medium text-sea hover:underline">All</Link>} />
+              {!adv.data ? <Rows n={2} /> : adv.data.length === 0 ? <p className="text-[13.5px] text-ink-3">You haven&apos;t asked anything yet.</p> : (
+                <ul className="space-y-2.5">
+                  {adv.data.slice(0, 3).map((a) => (
+                    <li key={a.id} className="flex items-start gap-3">
+                      <div className="min-w-0 flex-1"><p className="truncate text-[14px] font-medium">{a.topic}</p><p className="text-[12px] text-ink-3">{timeAgo(a.created_at)}</p></div>
+                      <StatusBadge status={a.status} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+            {d && <GradeHistory history={d.history} />}
+            <Card className="!p-4">
+              <div className="flex items-start gap-3 text-[13px] text-ink-2">
+                <ShieldCheck className="mt-0.5 size-4.5 shrink-0 text-moss" />
+                <p>Signed in with two-step verification.{lastOk ? ` Previous sign-in ${timeAgo(lastOk.at)}.` : ""} Only you, your advisor and the registrar can open this record.</p>
+              </div>
+            </Card>
+          </div>
+        </div>
+      )}
+      <AskDialog open={ask} onClose={() => setAsk(false)} onDone={() => { setAsk(false); void adv.reload(); }} />
+    </>
+  );
+}
+
+/** Full record view. Used by students for their own record and by staff for /app/students/[id]. */
+export function RecordPage({ studentId }: { studentId: string }) {
+  const user = useUser();
+  const rec = useApi<RecordData>(`/api/students/${studentId}/record`);
+  const [target, setTarget] = useState<Enrollment | null>(null);
+  const self = user.id === studentId;
+  const isAdvisor = has(user, "advisor") && !self;
+  const d = rec.data;
+
+  if (rec.error) return (<><PageHead title="Student record" /><AccessDenied error={rec.error} /></>);
+  return (
+    <>
+      <PageHead
+        title={d ? (self ? "My academic record" : d.profile.name) : <Skeleton className="h-11 w-72" />}
+        sub={d && !self ? `${d.profile.program}, year ${d.profile.year_level}` : d ? "Your transcript, grade changes and standing." : undefined}
+        actions={!self && d ? <Badge tone="ink">{isAdvisor ? "Viewing as assigned advisor" : "Viewing as registrar (verification)"}</Badge> : undefined}
+      />
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-12">
+        <div className="space-y-3 sm:space-y-4 lg:col-span-8">
+          {d ? <ProfileCard data={d} /> : <Skeleton className="h-[190px] rounded-[22px]" />}
+          <Card>
+            <CardHead title="Transcript" hint={isAdvisor ? "Choose Correct on a graded course to propose a change for registrar review." : undefined} />
+            {d ? <Transcript enrollments={d.enrollments} onCorrect={isAdvisor ? setTarget : undefined} /> : <Rows n={6} />}
+          </Card>
+        </div>
+        <div className="space-y-3 sm:space-y-4 lg:col-span-4">
+          {d && !self && d.advisor && (
+            <Card className="!p-4"><div className="flex items-center gap-3"><Avatar id={d.advisor.id} name={d.advisor.name} size={40} /><div><p className="text-[12.5px] text-ink-3">Assigned advisor</p><p className="font-medium">{d.advisor.honorific} {d.advisor.name}</p></div></div></Card>
+          )}
+          {d && self && <AdvisorCard advisor={d.advisor} />}
+          {d && <GradeHistory history={d.history} />}
+          {isAdvisor && <NotesPanel studentId={studentId} />}
+        </div>
+      </div>
+      {d && <CorrectionDialog target={target} studentName={d.profile.name} onClose={() => setTarget(null)} onDone={() => { setTarget(null); void rec.reload(); }} />}
+    </>
+  );
+}
+
+export function StudentAdvising() {
+  const adv = useApi<AdvisingRow[]>("/api/advising");
+  const [ask, setAsk] = useState(false);
+  return (
+    <>
+      <PageHead title="Advising" sub="Questions you've sent to your advisor and their replies." actions={<Button tone="primary" onClick={() => setAsk(true)}><MessageSquarePlus className="size-4" /> New question</Button>} />
+      <div className="mx-auto max-w-3xl space-y-3">
+        {!adv.data ? <Rows n={3} /> : adv.data.length === 0 ? <Card><Empty title="No questions yet">Ask about course load, electives or graduation planning.</Empty></Card> : adv.data.map((a) => (
+          <Card key={a.id}>
+            <div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{a.topic}</h3><StatusBadge status={a.status} /></div>
+            <p className="mt-2 text-[14px] leading-relaxed text-ink-2">{a.message}</p>
+            <p className="mt-2 text-[12px] text-ink-3">Sent {timeAgo(a.created_at)} to {a.advisor_name}</p>
+            {a.response && (
+              <div className="mt-4 rounded-2xl bg-moss-soft/70 p-4">
+                <p className="text-[12.5px] font-medium text-moss">Reply, {timeAgo(a.responded_at)}</p>
+                <p className="mt-1 text-[14px] leading-relaxed">{a.response}</p>
+              </div>
+            )}
+          </Card>
+        ))}
+      </div>
+      <AskDialog open={ask} onClose={() => setAsk(false)} onDone={() => { setAsk(false); void adv.reload(); }} />
+    </>
+  );
+}
+
+export { politeName };
