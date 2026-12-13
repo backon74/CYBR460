@@ -11,7 +11,8 @@ About five minutes. Everything below is free-tier.
 | Name | Value |
 | --- | --- |
 | `APP_MASTER_SECRET` | 64 random hex characters (root of the key hierarchy). Generate with `openssl rand -hex 32`. |
-| `DEMO_PASSWORD` | The shared password for every demo account (12+ characters). Share it privately with Dr. Shirazi. |
+| `DEMO_PASSWORD` | The shared password for every demo account (the demo uses `password`). |
+| `DEMO_MFA_BYPASS` | Optional. Leave unset during the demo so `000000` works at every code prompt; set to `off` afterwards. |
 
 4. Click **Deploy**. The first build will warn that `DATABASE_URL` is missing; that is expected.
 
@@ -29,7 +30,9 @@ About five minutes. Everything below is free-tier.
 
 ## Resetting demo data
 
-The build only seeds an empty database. To start over, run locally with the Neon connection string:
+Each build compares the database's seed version with `SEED_VERSION` in `src/server/seed.ts`. When they differ
+(after a data-model change), the build drops and reseeds the demo database, which also clears authenticator
+enrollments. Otherwise the data is left alone. To start over, run locally with the Neon connection string:
 
 ```bash
 DATABASE_URL='postgres://...' npm run db:reset
@@ -37,7 +40,7 @@ DATABASE_URL='postgres://...' npm run db:reset
 
 (This deletes the audit log too. Do not do it between a demo and the report screenshots you need.)
 
-If someone loses their authenticator, sign in as `hana.wahban` or `s.shirazi.auditor`, open **People**, and reset their
+If someone loses their authenticator, sign in as `auditor.test`, `hana.w` or `syeda.auditor`, open **People**, and reset their
 two-step sign-in, or run `DATABASE_URL='...' npm run mfa:reset -- <username>`.
 
 ## Notes

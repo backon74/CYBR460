@@ -1,6 +1,6 @@
 import "server-only";
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
-import { idpBaseUrl, IDP_ISSUER, GATEWAY_AUDIENCE, SESSION_TTL_S } from "../config";
+import { idpBaseUrl, IDP_ISSUER, GATEWAY_AUDIENCE, SESSION_TTL_S, demoMfaBypass } from "../config";
 import { idpClientSecret, idpControlSecret } from "../idp";
 
 /**
@@ -74,7 +74,9 @@ export async function verifyIdpToken(token: string, typ: "session" | "mfa" | "st
   if (typ === "session") {
     if ((payload.exp ?? 0) - (payload.iat ?? 0) > SESSION_TTL_S) throw new Error("lifetime_exceeds_policy");
     const amr = payload.amr as string[] | undefined;
-    if (!amr?.includes("pwd") || !(amr.includes("otp") || amr.includes("rec"))) throw new Error("mfa_missing");
+    // A session started with the demo code is only honoured while the demo switch is on (R16).
+    const second = amr?.includes("otp") || amr?.includes("rec") || (amr?.includes("demo") && demoMfaBypass());
+    if (!amr?.includes("pwd") || !second) throw new Error("mfa_missing");
   }
   return payload as JWTPayload & Record<string, unknown>;
 }

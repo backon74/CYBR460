@@ -39,7 +39,6 @@ const ROUTES: [RegExp, () => Promise<unknown>, string[]][] = [
   [/^\/api\/auth\/mfa\/enroll$/, () => import("@/app/api/auth/mfa/enroll/route"), []],
   [/^\/api\/auth\/logout$/, () => import("@/app/api/auth/logout/route"), []],
   [/^\/api\/me$/, () => import("@/app/api/me/route"), []],
-  [/^\/api\/avatars\/([^/]+)$/, () => import("@/app/api/avatars/[id]/route"), ["id"]],
   [/^\/api\/students\/([^/]+)\/record$/, () => import("@/app/api/students/[id]/record/route"), ["id"]],
   [/^\/api\/students\/([^/]+)\/notes$/, () => import("@/app/api/students/[id]/notes/route"), ["id"]],
   [/^\/api\/advisees$/, () => import("@/app/api/advisees/route"), []],

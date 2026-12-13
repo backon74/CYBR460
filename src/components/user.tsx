@@ -7,6 +7,7 @@ export interface User {
   honorific: string | null;
   roles: string[];
   exp: number;
+  demoCode?: boolean;
 }
 export const UserCtx = createContext<User | null>(null);
 export function useUser() {

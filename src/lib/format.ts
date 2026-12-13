@@ -1,5 +1,3 @@
-export const PHOTO_IDS = new Set(["ADV201", "REG302", "AUD402"]);
-
 export function timeAgo(d: string | Date | null | undefined) {
   if (!d) return "never";
   const s = Math.round((Date.now() - new Date(d).getTime()) / 1000);

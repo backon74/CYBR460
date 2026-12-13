@@ -6,7 +6,7 @@
  *   records    students, courses, enrollments, advising, immutable grade history
  *   correction grade-correction requests and their state machine
  *   audit      hash-chained append-only event log, alerts, escalations
- *   ops        fault-injection flags for the resilience lab (auto-expiring)
+ *   ops        fault-injection flags for the resilience lab (auto-expiring), seed version
  */
 export const SCHEMA_SQL: string[] = [
   `CREATE SCHEMA IF NOT EXISTS idp`,
@@ -18,7 +18,7 @@ export const SCHEMA_SQL: string[] = [
   `CREATE SCHEMA IF NOT EXISTS ops`,
 
   `CREATE TABLE IF NOT EXISTS idp.accounts (
-     subject        text PRIMARY KEY CHECK (subject ~ '^(STU|ADV|REG|AUD)[0-9]{3,4}$'),
+     subject        text PRIMARY KEY CHECK (subject ~ '^([FS][0-9]{2}00[0-9]{4}|(ADV|REG|AUD)[0-9]{3})$'),
      username       text NOT NULL UNIQUE CHECK (username ~ '^[a-z][a-z0-9.]{2,40}$'),
      display_name   text NOT NULL,
      honorific      text,
@@ -49,7 +49,7 @@ export const SCHEMA_SQL: string[] = [
      PRIMARY KEY (advisor_id, student_id))`,
 
   `CREATE TABLE IF NOT EXISTS records.students (
-     id text PRIMARY KEY CHECK (id ~ '^STU[0-9]{4}$'),
+     id text PRIMARY KEY CHECK (id ~ '^[FS][0-9]{2}00[0-9]{4}$'),
      program text NOT NULL, year_level int NOT NULL CHECK (year_level BETWEEN 1 AND 5),
      entry_term text NOT NULL, phone_enc text, personal_email_enc text)`,
   `CREATE TABLE IF NOT EXISTS records.courses (
@@ -104,6 +104,8 @@ export const SCHEMA_SQL: string[] = [
   `CREATE TABLE IF NOT EXISTS ops.faults (
      target text PRIMARY KEY CHECK (target IN ('idp','pdp','audit')),
      mode text NOT NULL, set_by text NOT NULL, expires_at timestamptz NOT NULL)`,
+
+  `CREATE TABLE IF NOT EXISTS ops.meta (key text PRIMARY KEY, value text NOT NULL)`,
 
   // ---- Integrity controls enforced by the database itself (defence in depth, SR04 / SR08) ----
   `CREATE OR REPLACE FUNCTION audit.block_mutation() RETURNS trigger LANGUAGE plpgsql AS $$

@@ -2,11 +2,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Eye, EyeOff, KeyRound, Copy, Download, ArrowLeft } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { Button, CodeInput, Field, Notice, inputCls } from "@/components/ui";
+import { Button, CodeInput, DemoCodeCtx, DemoCodeHint, Field, Notice, inputCls } from "@/components/ui";
 
 type Step = "password" | "verify" | "enroll" | "codes";
 
-export function LoginFlow({ expired }: { expired: boolean }) {
+export function LoginFlow({ expired, demoCode }: { expired: boolean; demoCode: boolean }) {
   const [step, setStep] = useState<Step>("password");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -85,6 +85,7 @@ export function LoginFlow({ expired }: { expired: boolean }) {
   };
 
   return (
+    <DemoCodeCtx.Provider value={demoCode}>
     <div className="sheet rounded-[30px] p-7 sm:p-9">
       {step === "password" && (
         <form onSubmit={submitPassword} className="rise space-y-5" noValidate>
@@ -124,7 +125,10 @@ export function LoginFlow({ expired }: { expired: boolean }) {
           {recovery ? (
             <input className={`${inputCls} font-mono text-center text-lg tracking-[0.2em] uppercase h-14`} value={code} onChange={(e) => setCode(e.target.value.slice(0, 9))} placeholder="XXXX-XXXX" autoFocus aria-label="Recovery code" />
           ) : (
-            <CodeInput value={code} onChange={setCode} autoFocus />
+            <>
+              <CodeInput value={code} onChange={setCode} autoFocus />
+              <DemoCodeHint />
+            </>
           )}
           <Button tone="primary" size="lg" className="w-full" loading={busy} disabled={recovery ? code.length < 9 : code.length !== 6}>
             Verify and sign in
@@ -173,10 +177,11 @@ export function LoginFlow({ expired }: { expired: boolean }) {
               <div className="flex-1 space-y-3">
                 <p className="pt-0.5 text-ink-2">Enter the 6-digit code the app shows.</p>
                 <CodeInput value={code} onChange={setCode} />
+                <DemoCodeHint />
               </div>
             </li>
           </ol>
-          <Button tone="primary" size="lg" className="w-full" loading={busy} disabled={code.length !== 6 || !enroll}>
+          <Button tone="primary" size="lg" className="w-full" loading={busy} disabled={code.length !== 6 || (!enroll && !(demoCode && code === "000000"))}>
             Turn on two-step sign-in
           </Button>
         </form>
@@ -211,6 +216,7 @@ export function LoginFlow({ expired }: { expired: boolean }) {
         </div>
       )}
     </div>
+    </DemoCodeCtx.Provider>
   );
 }
 

@@ -3,7 +3,7 @@ import { generateKeyPairSync, randomBytes, randomUUID } from "node:crypto";
 import { SignJWT, jwtVerify, exportJWK } from "jose";
 import { db } from "./db";
 import { decrypt, dummyHash, encrypt, hmacHex, verifyPassword } from "./crypto";
-import { idpSigningKeys, IDP_ISSUER, GATEWAY_AUDIENCE, SESSION_TTL_S, MFA_PENDING_TTL_S, deriveKey } from "./config";
+import { idpSigningKeys, IDP_ISSUER, GATEWAY_AUDIENCE, SESSION_TTL_S, MFA_PENDING_TTL_S, deriveKey, demoMfaBypass, DEMO_MFA_CODE } from "./config";
 import { base32Encode, newTotpSecret, otpauthUri, verifyTotp } from "./totp";
 import { activeFault } from "./faults";
 
@@ -109,7 +109,8 @@ export async function enrollConfirm(mfaToken: string, code: string) {
   if (!a || a.mfa_enabled || !a.mfa_pending_enc) return { status: "invalid" as const };
   const b32 = decrypt(a.mfa_pending_enc, "idp:totp-secrets");
   const { base32Decode } = await import("./totp");
-  const step = verifyTotp(base32Decode(b32), code, BigInt(a.last_totp_step));
+  const demo = demoMfaBypass() && code === DEMO_MFA_CODE;
+  const step = demo ? BigInt(a.last_totp_step) : verifyTotp(base32Decode(b32), code, BigInt(a.last_totp_step));
   if (step === null) return { status: "invalid" as const };
   const codes = newRecoveryCodes();
   await db.query(
@@ -117,12 +118,13 @@ export async function enrollConfirm(mfaToken: string, code: string) {
             recovery_hashes = $3::jsonb, last_totp_step = $4, last_login_at = now() WHERE subject = $1`,
     [a.subject, a.mfa_pending_enc, JSON.stringify(codes.map((c) => hmacHex("idp:recovery", c))), step.toString()],
   );
-  const token = await sign(sessionClaims(a, ["pwd", "otp"]), SESSION_TTL_S, await forgedMode());
-  return { status: "ok" as const, session_token: token, recovery_codes: codes, subject: a.subject };
+  const token = await sign(sessionClaims(a, ["pwd", demo ? "demo" : "otp"]), SESSION_TTL_S, await forgedMode());
+  return { status: "ok" as const, session_token: token, recovery_codes: codes, subject: a.subject, method: demo ? "demo_code" : "totp" };
 }
 
-async function checkSecondFactor(a: Account, code: string): Promise<"totp" | "recovery" | null> {
+async function checkSecondFactor(a: Account, code: string): Promise<"totp" | "recovery" | "demo" | null> {
   if (!a.mfa_enabled || !a.mfa_secret_enc) return null;
+  if (demoMfaBypass() && code === DEMO_MFA_CODE) return "demo";
   if (/^\d{6}$/.test(code)) {
     const { base32Decode } = await import("./totp");
     const secret = base32Decode(decrypt(a.mfa_secret_enc, "idp:totp-secrets"));
@@ -146,8 +148,8 @@ export async function verifyMfa(mfaToken: string, code: string) {
   const method = await checkSecondFactor(a, code);
   if (!method) return { status: "invalid" as const, subject: a.subject };
   await db.query("UPDATE idp.accounts SET last_login_at = now() WHERE subject = $1", [a.subject]);
-  const token = await sign(sessionClaims(a, ["pwd", method === "totp" ? "otp" : "rec"]), SESSION_TTL_S, await forgedMode());
-  return { status: "ok" as const, session_token: token, subject: a.subject, method, recovery_left: method === "recovery" ? a.recovery_hashes.length - 1 : undefined };
+  const token = await sign(sessionClaims(a, ["pwd", method === "totp" ? "otp" : method === "demo" ? "demo" : "rec"]), SESSION_TTL_S, await forgedMode());
+  return { status: "ok" as const, session_token: token, subject: a.subject, method: method === "demo" ? "demo_code" : method, recovery_left: method === "recovery" ? a.recovery_hashes.length - 1 : undefined };
 }
 
 /** Step-up for privileged actions: a fresh TOTP code yields a 60-second assertion bound to the subject and purpose. */
@@ -155,8 +157,8 @@ export async function stepUp(subject: string, code: string, purpose: string) {
   const a = await account("subject", subject);
   if (!a || a.disabled || !/^\d{6}$/.test(code)) return { status: "invalid" as const };
   const method = await checkSecondFactor(a, code);
-  if (method !== "totp") return { status: "invalid" as const };
-  const token = await sign({ typ: "stepup", sub: subject, purpose, amr: ["otp"] }, 60, await forgedMode());
+  if (method !== "totp" && method !== "demo") return { status: "invalid" as const };
+  const token = await sign({ typ: "stepup", sub: subject, purpose, amr: [method === "demo" ? "demo" : "otp"] }, 60, await forgedMode());
   return { status: "ok" as const, stepup_token: token };
 }
 

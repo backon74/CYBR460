@@ -2,20 +2,20 @@
 /**
  * Dynamic security probe (DAST) for Atrium. Authorised testing of our own deployment only.
  *   BASE=https://<your-app>.vercel.app DEMO_PASSWORD=... node scripts/dast-probe.mjs
- * Uses only the synthetic probe account (probe.student, STU1099). On first run it enrolls that
+ * Uses only the synthetic probe account (probe.test, S24009999). On first run it enrolls that
  * account's MFA and keeps the secret in .data/probe-secret.json (git-ignored).
  */
 import fs from "node:fs";
 import { Client } from "./lib/client.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:3000";
-const PW = process.env.DEMO_PASSWORD ?? "Atrium-Local-Dev-2026";
+const PW = process.env.DEMO_PASSWORD ?? "password";
 const SECRET_FILE = ".data/probe-secret.json";
 const rnd = () => Math.random().toString(36).slice(2, 8);
 const results = [];
 const probe = (id, what, pass, observed) => { results.push({ id, what, pass, observed }); console.log(`${pass ? "PASS" : "FAIL"}  ${id}  ${what}\n      ${observed}`); };
 
-const PROTECTED = ["/api/me", "/api/students/STU1001/record", "/api/advisees", "/api/advising", "/api/corrections/mine", "/api/corrections/queue", "/api/assignments", "/api/audit/events", "/api/audit/alerts", "/api/audit/hunt", "/api/audit/stats", "/api/ops/faults", "/api/users"];
+const PROTECTED = ["/api/me", "/api/students/F23000412/record", "/api/advisees", "/api/advising", "/api/corrections/mine", "/api/corrections/queue", "/api/assignments", "/api/audit/events", "/api/audit/alerts", "/api/audit/hunt", "/api/audit/stats", "/api/ops/faults", "/api/users"];
 const STAFF = ["/api/advisees", "/api/corrections/mine", "/api/corrections/queue", "/api/assignments", "/api/audit/events", "/api/audit/alerts", "/api/audit/hunt", "/api/audit/stats", "/api/ops/faults", "/api/users"];
 
 const anon = new Client(BASE);
@@ -29,9 +29,9 @@ const anon = new Client(BASE);
 // Sign in as the synthetic probe student.
 const stu = new Client(BASE);
 const saved = fs.existsSync(SECRET_FILE) ? JSON.parse(fs.readFileSync(SECRET_FILE, "utf8")) : {};
-const login = await stu.login("probe.student", PW, saved[BASE]);
+const login = await stu.login("probe.test", PW, saved[BASE]);
 if (login.secret && !saved[BASE]) { saved[BASE] = login.secret; fs.mkdirSync(".data", { recursive: true }); fs.writeFileSync(SECRET_FILE, JSON.stringify(saved), { mode: 0o600 }); }
-if (!login.ok) { console.error("Could not sign in as probe.student:", login.r?.status, login.r?.json); process.exit(2); }
+if (!login.ok) { console.error("Could not sign in as probe.test:", login.r?.status, login.r?.json); process.exit(2); }
 
 // P02
 {
@@ -41,14 +41,14 @@ if (!login.ok) { console.error("Could not sign in as probe.student:", login.r?.s
 }
 // P03
 {
-  const ids = Array.from({ length: 12 }, (_, i) => `STU${1001 + i}`).concat(["STU9999", "STU0000", "STU1099%00", "stu1001"]);
+  const ids = ["F23000412", "S24000587", "F23000633", "S24000719", "F23000845", "S24000162", "F23000978", "S24000294", "F23000351", "F23000506", "S24000823", "F23000267", "F23009999", "S24000000", "S24009999%00", "f23000412"];
   let leaks = 0; const st = new Set();
-  for (const id of ids) { const r = await stu.req(`/api/students/${id}/record`); st.add(r.status); if (r.status === 200 && !id.startsWith("STU1099")) leaks++; if (/enrollments|grade"/.test(r.text) && !id.startsWith("STU1099")) leaks++; }
+  for (const id of ids) { const r = await stu.req(`/api/students/${id}/record`); st.add(r.status); if (r.status === 200 && !id.startsWith("S24009999")) leaks++; if (/enrollments|grade"/.test(r.text) && !id.startsWith("S24009999")) leaks++; }
   probe("P03", `${ids.length} cross-student record requests (IDOR, CWE-639)`, leaks === 0, `leaks: ${leaks}, statuses: ${[...st].join(",")}`);
 }
 // P04
 {
-  const payloads = ["' OR '1'='1", "1; DROP TABLE records.students;--", "../../etc/passwd", "${7*7}", "{{7*7}}", "%00", "STU1001' UNION SELECT password_hash FROM idp.accounts--", "<img src=x onerror=alert(1)>", "\u0000\u0001", "A".repeat(3000)];
+  const payloads = ["' OR '1'='1", "1; DROP TABLE records.students;--", "../../etc/passwd", "${7*7}", "{{7*7}}", "%00", "F23000412' UNION SELECT password_hash FROM idp.accounts--", "<img src=x onerror=alert(1)>", "\u0000\u0001", "A".repeat(3000)];
   let bad = 0; const st = new Set();
   for (const p of payloads) {
     for (const r of [await stu.req(`/api/students/${encodeURIComponent(p)}/record`), await stu.req("/api/advising", { method: "POST", body: { topic: p.slice(0, 80), message: `probe ${p}`.slice(0, 1000) } })]) {
@@ -66,7 +66,7 @@ if (!login.ok) { console.error("Could not sign in as probe.student:", login.r?.s
 // P06
 {
   const st = [];
-  for (const m of ["PUT", "DELETE", "PATCH"]) for (const p of ["/api/students/STU1099/record", "/api/audit/events", "/api/me"]) st.push((await stu.req(p, { method: m, body: {} })).status);
+  for (const m of ["PUT", "DELETE", "PATCH"]) for (const p of ["/api/students/S24009999/record", "/api/audit/events", "/api/me"]) st.push((await stu.req(p, { method: m, body: {} })).status);
   probe("P06", "PUT, DELETE and PATCH on read-only routes", st.every((s) => s === 405), `statuses: ${[...new Set(st)].join(",")}`);
 }
 // P07
@@ -77,7 +77,7 @@ if (!login.ok) { console.error("Could not sign in as probe.student:", login.r?.s
   const want = { "content-security-policy": /nonce-.+strict-dynamic.*frame-ancestors 'none'/, "strict-transport-security": /max-age=\d{7,}/, "x-content-type-options": /nosniff/, "x-frame-options": /DENY/, "referrer-policy": /strict-origin/ };
   const missing = Object.entries(want).filter(([k, re]) => !re.test(h.get(k) ?? "")).map(([k]) => k);
   const fresh = new Client(BASE);
-  const lr = await fresh.req("/api/auth/login", { method: "POST", body: { username: "probe.student", password: PW } });
+  const lr = await fresh.req("/api/auth/login", { method: "POST", body: { username: "probe.test", password: PW } });
   const sc = (lr.headers.getSetCookie?.() ?? []).join(" | ");
   const flags = /HttpOnly/i.test(sc) && /Secure/i.test(sc) && /SameSite=Strict/i.test(sc) && /__Host-/.test(sc);
   const noServer = !h.get("x-powered-by");
@@ -92,7 +92,7 @@ if (!login.ok) { console.error("Could not sign in as probe.student:", login.r?.s
 }
 // P09
 {
-  const a = await anon.req("/api/idp/authenticate", { method: "POST", body: { username: "s.shirazi", password: PW } });
+  const a = await anon.req("/api/idp/authenticate", { method: "POST", body: { username: "syeda.advisor", password: PW } });
   const b = await anon.req("/api/idp/control", { method: "POST", body: { mode: "outage", by: "probe" } });
   const c = await anon.req("/api/idp/reset-mfa", { method: "POST", body: { subject: "ADV201" }, headers: { "x-idp-client": "guess" } });
   probe("P09", "direct calls to the identity provider without client or control secret", [a.status, b.status, c.status].every((s) => s === 401), `statuses: ${a.status},${b.status},${c.status}`);
@@ -112,7 +112,7 @@ if (!login.ok) { console.error("Could not sign in as probe.student:", login.r?.s
 // P12
 {
   const c = new Client(BASE);
-  await c.req("/api/auth/login", { method: "POST", body: { username: "probe.student", password: PW } });
+  await c.req("/api/auth/login", { method: "POST", body: { username: "probe.test", password: PW } });
   const st = [];
   for (let i = 0; i < 7; i++) st.push((await c.req("/api/auth/mfa", { method: "POST", body: { code: String(100000 + i) } })).status);
   probe("P12", "guessing the 6-digit second factor", st.slice(0, 5).every((s) => s === 401) && st.slice(5).some((s) => s === 429 || s === 401) && !st.includes(200), `statuses: ${st.join(",")}`);

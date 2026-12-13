@@ -31,7 +31,7 @@ export default function Account() {
                 <div className="flex justify-between gap-4"><dt className="text-ink-3">Username</dt><dd className="font-mono text-[13px]">{d.username}</dd></div>
                 <div className="flex justify-between gap-4"><dt className="text-ink-3">Subject ID</dt><dd className="font-mono text-[13px]">{d.id}</dd></div>
                 <div className="flex justify-between gap-4"><dt className="text-ink-3">Two-step sign-in</dt><dd className="flex items-center gap-1.5 text-moss"><ShieldCheck className="size-4" />On since {d.mfaEnrolledAt ? dateTime(d.mfaEnrolledAt) : "today"}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-ink-3">This session</dt><dd>{d.amr.includes("rec") ? "Recovery code" : "Password and authenticator"}, ends {dateTime(new Date(d.expiresAt * 1000))}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-ink-3">This session</dt><dd>{d.amr.includes("rec") ? "Recovery code" : d.amr.includes("demo") ? "Password and demo code 000000" : "Password and authenticator"}, ends {dateTime(new Date(d.expiresAt * 1000))}</dd></div>
               </dl>
             </>
           )}

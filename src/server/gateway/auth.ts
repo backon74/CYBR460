@@ -128,7 +128,7 @@ export async function enrollStart(g: Gw) {
 export async function enrollConfirm(g: Gw) {
   const { code } = await g.body(EnrollConfirmBody);
   const pending = await pendingMfa(g, "enroll");
-  let r: { status: string; session_token?: string; recovery_codes?: string[] };
+  let r: { status: string; session_token?: string; recovery_codes?: string[]; method?: string };
   try {
     r = await callIdp("enroll-confirm", { mfa_token: pending.token, code });
   } catch (e) {
@@ -139,7 +139,7 @@ export async function enrollConfirm(g: Gw) {
     throw new AppError(401, "invalid_code", "That code didn't match. Check the time on your phone is set automatically, then enter the newest code.");
   }
   await auditAs(g, { id: pending.sub, roles: [] }, { action: "auth.mfa_enrolled", outcome: "success", details: { username: pending.username } });
-  await startSession(g, String(r.session_token), pending.username, "totp");
+  await startSession(g, String(r.session_token), pending.username, r.method ?? "totp");
   return { ok: true, recoveryCodes: r.recovery_codes };
 }
 
@@ -166,5 +166,5 @@ export async function requireStepUp(g: Gw, code: string, purpose: string) {
   }
   const p = await verifyIssued(String(r.stepup_token), "stepup");
   if (p.sub !== g.session!.sub || p.purpose !== purpose) throw new AppError(401, "invalid_code", "Confirmation failed. Try again.");
-  await emit(await g.to("audit"), { action: "auth.stepup", outcome: "success", details: { purpose } }).catch(() => undefined);
+  await emit(await g.to("audit"), { action: "auth.stepup", outcome: "success", details: { purpose, method: (p.amr as string[])?.includes("demo") ? "demo_code" : "totp" } }).catch(() => undefined);
 }

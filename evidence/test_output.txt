@@ -4,52 +4,54 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 
  RUN  v5.1.2 /home/claude/cybr460
 
- ✓ tests/security.test.ts > SR01 / SR02 record-level authorization > TC01 student reads own record 17ms
- ✓ tests/security.test.ts > SR01 / SR02 record-level authorization > TC02 student changes the ID to another student's record: 403, nothing leaked, denial logged 16ms
- ✓ tests/security.test.ts > SR01 / SR02 record-level authorization > TC03 assigned advisor allowed, unassigned advisor denied 14ms
- ✓ tests/security.test.ts > SR01 / SR02 record-level authorization > TC04 revoking the assignment ends access and makes a pending approval stale 63ms
- ✓ tests/security.test.ts > SR03 / SR08 correction workflow > TC05 advisor cannot approve: denied at the gateway and again at the PDP when the gateway is bypassed 11ms
- ✓ tests/security.test.ts > SR03 / SR08 correction workflow > TC06 a dual-role user cannot approve their own request (separation of duties) 23ms
- ✓ tests/security.test.ts > SR03 / SR08 correction workflow > TC07 a rejected request leaves the grade unchanged and keeps the history 35ms
- ✓ tests/security.test.ts > SR03 / SR08 correction workflow > TC08 an unassigned advisor cannot propose a correction; the student comes from the record, not the client 19ms
- ✓ tests/security.test.ts > SR03 / SR08 correction workflow > TC09 a student gets 403 on every staff route 53ms
- ✓ tests/security.test.ts > SR10 service-to-service authentication > TC10 internal services reject missing, wrong-audience and non-allow-listed callers 3ms
+ ✓ tests/security.test.ts > SR01 / SR02 record-level authorization > TC01 student reads own record 12ms
+ ✓ tests/security.test.ts > SR01 / SR02 record-level authorization > TC02 student changes the ID to another student's record: 403, nothing leaked, denial logged 13ms
+ ✓ tests/security.test.ts > SR01 / SR02 record-level authorization > TC03 assigned advisor allowed, unassigned advisor denied 13ms
+ ✓ tests/security.test.ts > SR01 / SR02 record-level authorization > TC04 revoking the assignment ends access and makes a pending approval stale 73ms
+ ✓ tests/security.test.ts > SR03 / SR08 correction workflow > TC05 advisor cannot approve: denied at the gateway and again at the PDP when the gateway is bypassed 10ms
+ ✓ tests/security.test.ts > SR03 / SR08 correction workflow > TC06 a dual-role user cannot approve their own request (separation of duties) 19ms
+ ✓ tests/security.test.ts > SR03 / SR08 correction workflow > TC07 a rejected request leaves the grade unchanged and keeps the history 28ms
+ ✓ tests/security.test.ts > SR03 / SR08 correction workflow > TC08 an unassigned advisor cannot propose a correction; the student comes from the record, not the client 18ms
+ ✓ tests/security.test.ts > SR03 / SR08 correction workflow > TC09 a student gets 403 on every staff route 70ms
+ ✓ tests/security.test.ts > SR10 service-to-service authentication > TC10 internal services reject missing, wrong-audience and non-allow-listed callers 2ms
  ✓ tests/security.test.ts > SR05 tokens, sessions and login throttling > TC11 a freshly issued session token lives exactly 900 s and carries MFA 1ms
- ✓ tests/security.test.ts > SR05 tokens, sessions and login throttling > TC12 missing, oversized, altered, expired, forged and alg:none tokens are rejected with distinct reasons 4ms
- ✓ tests/security.test.ts > SR05 tokens, sessions and login throttling > TC13 five wrong passwords lock the username; the right password is then refused too; unknown usernames behave identically 504ms
- ✓ tests/security.test.ts > SR05 tokens, sessions and login throttling > TC14 logout revokes the token; cookie flags are HttpOnly, Secure, SameSite=Strict; writes without the CSRF header are refused 76ms
+ ✓ tests/security.test.ts > SR05 tokens, sessions and login throttling > TC12 missing, oversized, altered, expired, forged and alg:none tokens are rejected with distinct reasons 3ms
+ ✓ tests/security.test.ts > SR05 tokens, sessions and login throttling > TC13 five wrong passwords lock the username; the right password is then refused too; unknown usernames behave identically 535ms
+ ✓ tests/security.test.ts > SR05 tokens, sessions and login throttling > TC14 logout revokes the token; cookie flags are HttpOnly, Secure, SameSite=Strict; writes without the CSRF header are refused 81ms
  ✓ tests/security.test.ts > SR06 input validation and safe errors > TC15 error bodies are generic: no stack trace, no echo of the input 4ms
- ✓ tests/security.test.ts > SR06 input validation and safe errors > TC16 malformed student, correction and enrollment IDs get 4xx, never 5xx 10ms
- ✓ tests/security.test.ts > SR06 input validation and safe errors > TC17 wrong types, out-of-range values and oversized bodies are refused and nothing is stored 5ms
- ✓ tests/security.test.ts > SR06 input validation and safe errors > TC18 quote characters in permitted free text are stored as data with no SQL effect 5ms
- ✓ tests/security.test.ts > SR07 identity provider failure handling > TC19 outage, timeout, malformed reply and forged token: 503, no session, no internals 3053ms
+ ✓ tests/security.test.ts > SR06 input validation and safe errors > TC16 malformed student, correction and enrollment IDs get 4xx, never 5xx 8ms
+ ✓ tests/security.test.ts > SR06 input validation and safe errors > TC17 wrong types, out-of-range values and oversized bodies are refused and nothing is stored 10ms
+ ✓ tests/security.test.ts > SR06 input validation and safe errors > TC18 quote characters in permitted free text are stored as data with no SQL effect 7ms
+ ✓ tests/security.test.ts > SR07 identity provider failure handling > TC19 outage, timeout, malformed reply and forged token: 503, no session, no internals 3060ms
  ✓ tests/security.test.ts > SR07 identity provider failure handling > TC20 the failure-mode control endpoint refuses callers without the control secret 1ms
- ✓ tests/security.test.ts > Fail closed when internal dependencies are down > TC21 PDP outage: record reads are denied, never allowed 10ms
+ ✓ tests/security.test.ts > Fail closed when internal dependencies are down > TC21 PDP outage: record reads are denied, never allowed 17ms
  ✓ tests/security.test.ts > Fail closed when internal dependencies are down > TC22 audit outage: a correction submission is refused and voided; the grade is unchanged 7ms
  ✓ tests/security.test.ts > SR04 / SR09 audit and anomaly detection > TC23 login, denial, submission and decision produce events; no password, token or code is ever written 3ms
- ✓ tests/security.test.ts > SR04 / SR09 audit and anomaly detection > TC24 synthetic timelines: 4 denials no alert; the 5th inside 10 minutes alerts; denials spread beyond the window do not 82ms
- ✓ tests/security.test.ts > SR04 / SR09 audit and anomaly detection > TC25 repeatedly requesting another student's record raises a HIGH alert and an escalation record on the 5th denial 90ms
- ✓ tests/security.test.ts > SR04 / SR09 audit and anomaly detection > TC26 non-auditors cannot read audit events or alerts 36ms
- ✓ tests/security.test.ts > SR04 / SR09 audit and anomaly detection > TC38 enumeration of three different students raises an alert below the SR09 threshold (closes PR2 risk R5) 69ms
+ ✓ tests/security.test.ts > SR04 / SR09 audit and anomaly detection > TC24 synthetic timelines: 4 denials no alert; the 5th inside 10 minutes alerts; denials spread beyond the window do not 93ms
+ ✓ tests/security.test.ts > SR04 / SR09 audit and anomaly detection > TC25 repeatedly requesting another student's record raises a HIGH alert and an escalation record on the 5th denial 91ms
+ ✓ tests/security.test.ts > SR04 / SR09 audit and anomaly detection > TC26 non-auditors cannot read audit events or alerts 26ms
+ ✓ tests/security.test.ts > SR04 / SR09 audit and anomaly detection > TC38 enumeration of three different students raises an alert below the SR09 threshold (closes PR2 risk R5) 71ms
  ✓ tests/security.test.ts > End-to-end, integrity and operations > TC27 request, note, correction, step-up approval, student sees the change 47ms
- ✓ tests/security.test.ts > End-to-end, integrity and operations > TC28 history keeps old/new value, requester, approver and time; replay and conflicting submissions get 409 21ms
- ✓ tests/security.test.ts > End-to-end, integrity and operations > TC29 ten parallel approvals of one request: exactly one succeeds and the grade changes once 28ms
+ ✓ tests/security.test.ts > End-to-end, integrity and operations > TC28 history keeps old/new value, requester, approver and time; replay and conflicting submissions get 409 20ms
+ ✓ tests/security.test.ts > End-to-end, integrity and operations > TC29 ten parallel approvals of one request: exactly one succeeds and the grade changes once 24ms
  ✓ tests/security.test.ts > End-to-end, integrity and operations > TC30 contact data, TOTP secrets and passwords are never stored in clear 1ms
 stdout | tests/security.test.ts > End-to-end, integrity and operations > TC31 operational: 60 authorised record reads, p95 under 1000 ms
-TC31 p50=7.0ms p95=12.5ms
+TC31 p50=7.9ms p95=12.9ms
 
- ✓ tests/security.test.ts > End-to-end, integrity and operations > TC31 operational: 60 authorised record reads, p95 under 1000 ms 452ms
- ✓ tests/security.test.ts > End-to-end, integrity and operations > TC32 audit rows cannot be edited or deleted; a real edit (with triggers forcibly disabled) is detected by /verify 49ms
- ✓ tests/security.test.ts > MFA > TC34 a TOTP code cannot be replayed 138ms
- ✓ tests/security.test.ts > MFA > TC35 a recovery code signs in once and only once 224ms
- ✓ tests/security.test.ts > MFA > TC37 a session token without a second factor is refused by the gateway 5ms
- ✓ tests/security.test.ts > MFA > TC39 the IdP address comes from configuration, never from the Host header 51ms
- ✓ tests/crypto.test.ts > TC40 field encryption (regression for D08, Semgrep gcm-no-tag-length) > round-trips and binds the purpose label 5ms
- ✓ tests/crypto.test.ts > TC40 field encryption (regression for D08, Semgrep gcm-no-tag-length) > rejects a ciphertext whose authentication tag was truncated 1ms
- ✓ tests/crypto.test.ts > TC40 field encryption (regression for D08, Semgrep gcm-no-tag-length) > rejects a modified ciphertext 1ms
- ✓ tests/crypto.test.ts > TC40 field encryption (regression for D08, Semgrep gcm-no-tag-length) > scrypt hashes are salted and verify in constant time 196ms
- ✓ tests/totp.test.ts > TC33 TOTP implementation against RFC 6238 Appendix B > T=59 3ms
- ✓ tests/totp.test.ts > TC33 TOTP implementation against RFC 6238 Appendix B > T=1111111109 1ms
+ ✓ tests/security.test.ts > End-to-end, integrity and operations > TC31 operational: 60 authorised record reads, p95 under 1000 ms 534ms
+ ✓ tests/security.test.ts > End-to-end, integrity and operations > TC32 audit rows cannot be edited or deleted; a real edit (with triggers forcibly disabled) is detected by /verify 36ms
+ ✓ tests/security.test.ts > MFA > TC34 a TOTP code cannot be replayed 101ms
+ ✓ tests/security.test.ts > MFA > TC35 a recovery code signs in once and only once 179ms
+ ✓ tests/security.test.ts > MFA > TC37 a session token without a second factor is refused by the gateway 7ms
+ ✓ tests/security.test.ts > MFA > TC39 the IdP address comes from configuration, never from the Host header 39ms
+ ✓ tests/security.test.ts > Demo second factor (R16) > TC41 000000 works for enrollment, sign-in and step-up while the demo switch is on, and is audited 148ms
+ ✓ tests/security.test.ts > Demo second factor (R16) > TC42 with DEMO_MFA_BYPASS=off, 000000 is refused and demo sessions stop working 114ms
+ ✓ tests/crypto.test.ts > TC40 field encryption (regression for D08, Semgrep gcm-no-tag-length) > round-trips and binds the purpose label 3ms
+ ✓ tests/crypto.test.ts > TC40 field encryption (regression for D08, Semgrep gcm-no-tag-length) > rejects a ciphertext whose authentication tag was truncated 0ms
+ ✓ tests/crypto.test.ts > TC40 field encryption (regression for D08, Semgrep gcm-no-tag-length) > rejects a modified ciphertext 0ms
+ ✓ tests/crypto.test.ts > TC40 field encryption (regression for D08, Semgrep gcm-no-tag-length) > scrypt hashes are salted and verify in constant time 152ms
+ ✓ tests/totp.test.ts > TC33 TOTP implementation against RFC 6238 Appendix B > T=59 2ms
+ ✓ tests/totp.test.ts > TC33 TOTP implementation against RFC 6238 Appendix B > T=1111111109 0ms
  ✓ tests/totp.test.ts > TC33 TOTP implementation against RFC 6238 Appendix B > T=1111111111 0ms
  ✓ tests/totp.test.ts > TC33 TOTP implementation against RFC 6238 Appendix B > T=1234567890 0ms
  ✓ tests/totp.test.ts > TC33 TOTP implementation against RFC 6238 Appendix B > T=2000000000 0ms
@@ -58,7 +60,7 @@ TC31 p50=7.0ms p95=12.5ms
  ✓ tests/totp.test.ts > TC33 TOTP implementation against RFC 6238 Appendix B > base32 round-trips 1ms
 
  Test Files  3 passed (3)
-      Tests  49 passed (49)
-   Start at  22:02:46
-   Duration  9.11s (tests 97%, import 1%, transform 1%)
+      Tests  51 passed (51)
+   Start at  00:08:53
+   Duration  9.24s (tests 98%, import 1%)
 

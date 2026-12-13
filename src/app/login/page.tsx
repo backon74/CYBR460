@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Smartphone, TimerReset, Link2 } from "lucide-react";
 import { getSession } from "@/server/gateway/session";
+import { demoMfaBypass } from "@/server/config";
 import { Brand } from "@/components/Brand";
 import { LoginFlow } from "./LoginFlow";
 
@@ -48,12 +49,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </section>
 
         <div className="w-full max-w-[460px] justify-self-center lg:justify-self-end">
-          <LoginFlow expired={expired === "1"} />
+          <LoginFlow expired={expired === "1"} demoCode={demoMfaBypass()} />
         </div>
       </div>
 
       <footer className="text-[12.5px] text-ink-3">
-        CYBR460 Secure Software Design and Engineering, Fall 2026. Wasan Alzayani, Hana Wahban, Salman Salem and Hamza Alkhaldi.
+        CYBR460 Secure Software Design and Engineering, Fall 2026. Wasan A., Hana W., Salman S. and Hamza A.
       </footer>
     </main>
   );

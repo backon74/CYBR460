@@ -61,11 +61,18 @@ export function idpBaseUrl(): string {
   return `http://localhost:${process.env.PORT ?? 3000}`;
 }
 
+/** Shared initial password of the synthetic demo accounts (residual risk R12: weak by request, demo only). */
 export function demoPassword(): string {
-  const p = process.env.DEMO_PASSWORD;
-  if (!p || p.length < 12) {
-    if (process.env.VERCEL && process.env.NODE_ENV === "production") throw new Error("DEMO_PASSWORD must be set (12+ chars)");
-    return "Atrium-Local-Dev-2026";
-  }
-  return p;
+  return process.env.DEMO_PASSWORD || "password";
+}
+
+/**
+ * Demo concession (R16): while enabled, the fixed code 000000 is accepted wherever an authenticator code
+ * is asked for, so a visitor without an authenticator app can still walk through the flows. Real codes
+ * keep working, and every use is written to the audit log as method "demo_code".
+ * Set DEMO_MFA_BYPASS=off to turn it off.
+ */
+export const DEMO_MFA_CODE = "000000";
+export function demoMfaBypass(): boolean {
+  return (process.env.DEMO_MFA_BYPASS ?? "on").toLowerCase() !== "off";
 }

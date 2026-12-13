@@ -6,9 +6,9 @@ export const GRADE_POINTS: Record<string, number> = {
   A: 4, "A-": 3.7, "B+": 3.3, B: 3, "B-": 2.7, "C+": 2.3, C: 2, "C-": 1.7, "D+": 1.3, D: 1, F: 0,
 };
 
-export const StudentId = z.string().regex(/^STU\d{4}$/);
+export const StudentId = z.string().regex(/^[FS]\d{2}00\d{4}$/);
 export const AdvisorId = z.string().regex(/^ADV\d{3}$/);
-export const SubjectId = z.string().regex(/^(STU\d{4}|ADV\d{3}|REG\d{3}|AUD\d{3})$/);
+export const SubjectId = z.string().regex(/^([FS]\d{2}00\d{4}|ADV\d{3}|REG\d{3}|AUD\d{3})$/);
 export const CorrectionId = z.string().regex(/^[a-f0-9]{32}$/);
 export const EnrollmentId = z.string().regex(/^[a-f0-9]{24}$/);
 export const AlertId = z.string().regex(/^ALR-[A-F0-9]{8}$/);

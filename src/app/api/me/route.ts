@@ -1,6 +1,5 @@
 import { gateway } from "@/server/gateway/http";
 import { db } from "@/server/db";
-import { AVATARS } from "@/server/avatars";
 import { ownRecentEvents } from "@/server/audit";
 
 export const GET = gateway("me", async (g) => {
@@ -19,7 +18,6 @@ export const GET = gateway("me", async (g) => {
     username: acct?.username,
     email: acct?.email,
     mfaEnrolledAt: acct?.mfa_enrolled_at,
-    hasAvatar: s.sub in AVATARS,
     recentSignIns: await ownRecentEvents(await g.to("audit")),
   };
 });

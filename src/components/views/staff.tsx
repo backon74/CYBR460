@@ -6,7 +6,7 @@ import { ArrowRight, ChevronRight, Reply, ShieldCheck, Users } from "lucide-reac
 import { api, useApi, type ApiError } from "@/lib/api";
 import { greeting, politeName, timeAgo, dateTime } from "@/lib/format";
 import { useUser, has } from "@/components/user";
-import { Avatar, Badge, Button, Card, CardHead, CodeInput, Dialog, fieldBase, Empty, Field, GradeChip, Mono, Notice, Rows, Segmented, StatusBadge, inputCls, useToast } from "@/components/ui";
+import { Avatar, Badge, Button, Card, CardHead, CodeInput, DemoCodeHint, Dialog, fieldBase, Empty, Field, GradeChip, Mono, Notice, Rows, Segmented, StatusBadge, inputCls, useToast } from "@/components/ui";
 import { PageHead } from "@/components/record";
 import type { AdvisingRow } from "./student";
 
@@ -220,6 +220,7 @@ function DecisionDialog({ c, mode, onClose, onDone }: { c: Correction | null; mo
           <Field label="Confirm with your authenticator code" hint="Grade decisions need a fresh second factor, even inside your session." htmlFor="sc">
             <CodeInput id="sc" value={code} onChange={setCode} />
           </Field>
+          <DemoCodeHint />
           {err && <Notice tone={err.status === 409 || err.status === 503 ? "amber" : "seal"} title={err.code === "separation_of_duties" ? "Separation of duties" : undefined}>{err.message}</Notice>}
           <div className="flex justify-end gap-2">
             <Button tone="ghost" onClick={close}>Cancel</Button>

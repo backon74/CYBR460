@@ -2,7 +2,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type ButtonHTMLAttributes } from "react";
 import clsx from "clsx";
 import { X, ShieldAlert, Check, AlertTriangle, Info } from "lucide-react";
-import { PHOTO_IDS } from "@/lib/format";
 
 /* ---------------------------------- Buttons ---------------------------------- */
 type Tone = "primary" | "approve" | "secondary" | "ghost" | "danger";
@@ -99,14 +98,10 @@ export function GradeChip({ grade, size = "md" }: { grade: string | null; size?:
 /* ---------------------------------- Avatar ---------------------------------- */
 const AVATAR_TONES = ["#d9e6ee:#2b6487", "#e2efe5:#2c6e47", "#f5e8d6:#8a5a14", "#e8e3ef:#56457a", "#f2e1dc:#94402f", "#e4e8ea:#3d4b56"];
 export function Avatar({ id, name, size = 36, className }: { id: string; name: string; size?: number; className?: string }) {
-  const [failed, setFailed] = useState(false);
   const initials = name.replace(/^(Dr\.?\s+)/, "").split(" ").filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   const hash = [...id].reduce((s, c) => s + c.charCodeAt(0), 0);
   const [bg, fg] = AVATAR_TONES[hash % AVATAR_TONES.length].split(":");
   const style = { width: size, height: size, fontSize: Math.round(size * 0.36) };
-  if (PHOTO_IDS.has(id) && !failed)
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={`/api/avatars/${id}`} alt="" onError={() => setFailed(true)} style={style} className={clsx("rounded-full object-cover ring-2 ring-white shrink-0", className)} />;
   return (
     <span style={{ ...style, background: bg, color: fg }} className={clsx("inline-flex shrink-0 items-center justify-center rounded-full font-semibold ring-2 ring-white tracking-tight", className)} aria-hidden>
       {initials}
@@ -268,6 +263,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         ))}
       </div>
     </ToastCtx.Provider>
+  );
+}
+
+/* ---------------------------------- Demo second factor ---------------------------------- */
+export const DemoCodeCtx = createContext(false);
+export function DemoCodeHint({ className }: { className?: string }) {
+  const on = useContext(DemoCodeCtx);
+  if (!on) return null;
+  return (
+    <p className={clsx("rounded-xl bg-lime/45 px-3 py-2 text-[12.5px] text-lime-ink", className)}>
+      No authenticator app? This demo also accepts <span className="font-mono font-semibold tracking-wider">000000</span>. A real code works too.
+    </p>
   );
 }
 

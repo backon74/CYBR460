@@ -38,7 +38,7 @@ Planned checks are marked **planned**; everything else was executed and its raw 
 
 ## 3. Executed tests
 
-`npm test` on 13 Dec 2026: **49 passed, 0 failed** (3 files, about 9 s). Raw output `evidence/test_output.txt`, JUnit `evidence/junit.xml`.
+`npm test` on 14 Dec 2026: **51 passed, 0 failed** (3 files, about 9 s). Raw output `evidence/test_output.txt`, JUnit `evidence/junit.xml`.
 TC31 operational result: p50 about 7 ms, p95 about 13 ms for an authorised record read (in-process, local).
 
 | ID | SR | Case | Result |
@@ -82,6 +82,8 @@ TC31 operational result: p50 about 7 ms, p95 about 13 ms for an authorised recor
 | TC38 | SR09 | 3 distinct students | enumeration alert, no SR09 alert |
 | TC39 | T11 | Forged Host header on login | normal behaviour, IdP URL unaffected |
 | TC40 | T09 | Truncated GCM tag, modified ciphertext | rejected (regression for D08) |
+| TC41 | R16 | Demo code 000000 at enrollment, sign-in and step-up while the switch is on | accepted; session amr = pwd, demo; uses audited as `demo_code` |
+| TC42 | R16 | Same with `DEMO_MFA_BYPASS=off` | 000000 refused; existing demo sessions rejected (401) |
 
 ## 4. Static and dynamic analysis
 
@@ -123,10 +125,11 @@ TOTP guessing (401 ×5 then 429).
 | R9 | Root secret held in Vercel environment variables | Medium | High | Secret manager / KMS with rotation |
 | R10 | Supply chain (Next.js, jose, zod, Neon driver) | Low | High | Pinned exact versions, lockfile, npm audit in CI, Dependabot |
 | R11 | ZAP and SonarQube not yet run | Medium | Medium | Workflows and config committed; run before submission |
-| R12 | Demo accounts share one initial password; whoever signs in first enrolls MFA (trust on first use) | Medium | High | Per-user activation links and identity proofing |
+| R12 | Demo accounts share the password `password`; whoever signs in first enrolls MFA (trust on first use) | High | High | Accepted for the classroom demo only. Production: per-user activation links, identity proofing, a password policy (length plus breached-password check) |
 | R13 | CSP allows inline styles (`style-src 'unsafe-inline'`) | Low | Low | Hash-based style CSP once the UI framework supports it |
 | R14 | Per-IP throttling trusts `x-forwarded-for` (set by Vercel's edge; spoofable if self-hosted without a proxy) | Low | Medium | Use the platform's verified client IP header |
-| R15 | Classmates' real names appear next to synthetic grades on a public URL | Low | Medium | Consent obtained; records only visible after sign-in; replace with pseudonyms for any wider release |
+| R15 | Classmates' first names and last initials appear next to synthetic grades | Low | Low | Consent obtained; last names removed; records only visible after sign-in |
+| R16 | Demo switch: the fixed code 000000 is accepted as a second factor, so with R12 the second factor is effectively off for anyone who knows a username | High | High | Accepted during the presentation only, audited as `demo_code`, and the gateway rejects demo sessions once `DEMO_MFA_BYPASS=off`. Turn it off after the demo |
 
 ## 7. Legal and ethical decisions reflected in the build
 
@@ -136,5 +139,6 @@ TOTP guessing (401 ×5 then 429).
 | All simulated attack traffic is attributed to a fictional probe account (STU1099), never to a real classmate | ACM Code 1.2 (avoid harm), 1.6 | `seed.ts`, `dast-probe.mjs` |
 | Contact details encrypted and shown only to the student and current advisor, not the registrar | PDPL data minimisation and security duties | `records.ts` `getRecord` |
 | Audit events hold identifiers and outcomes, never grades, contact data or credentials | Accountability balanced against privacy (OWASP Logging Cheat Sheet) | `audit.ts` `redact` |
-| The professor's photo is served only to signed-in users through an authenticated route, never from a public folder | Consent and minimisation for personal images | `api/avatars/[id]` |
+| No personal photos are used; every account shows initials | Minimisation for personal images | `components/ui.tsx` `Avatar` |
+| Classmates are shown by first name and last initial only; usernames and e-mail addresses follow the same pattern | PDPL data minimisation | `seed.ts` |
 | Fault injection and the DAST probe run only against our own deployment, and faults expire after two minutes | Authorised testing; ACM Code 2.8 | `faults.ts`, `zap.yml` |

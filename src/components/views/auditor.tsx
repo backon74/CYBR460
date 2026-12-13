@@ -5,7 +5,7 @@ import { ChevronDown, Fingerprint, PlugZap, RefreshCw, ScanSearch, ShieldOff, Ti
 import { api, useApi, type ApiError } from "@/lib/api";
 import { dateTime, greeting, politeName, timeAgo, ROLE_LABEL } from "@/lib/format";
 import { useUser } from "@/components/user";
-import { Avatar, Badge, Button, Card, CardHead, CodeInput, Dialog, fieldBase, Empty, Field, Mono, Notice, Rows, Segmented, StatusBadge, useToast } from "@/components/ui";
+import { Avatar, Badge, Button, Card, CardHead, CodeInput, DemoCodeHint, Dialog, fieldBase, Empty, Field, Mono, Notice, Rows, Segmented, StatusBadge, useToast } from "@/components/ui";
 import { PageHead } from "@/components/record";
 
 interface Ev { seq: number; at: string; request_id: string; actor: string; actor_role: string | null; action: string; outcome: string; target: string | null; details: Record<string, unknown>; ip: string | null; prev_hash: string; hash: string }
@@ -237,7 +237,7 @@ export function AuditLog() {
           <select aria-label="Outcome" className={`${fieldBase} h-9 text-[14px]`} value={outcome} onChange={(e) => setOutcome(e.target.value)}>
             <option value="">Any outcome</option><option value="success">Success</option><option value="denied">Denied</option><option value="failure">Failure</option><option value="error">Error</option>
           </select>
-          <input aria-label="Actor ID" className={`${fieldBase} h-9 w-40 font-mono text-[13px]`} placeholder="Actor, e.g. STU1099" value={actor} onChange={(e) => setActor(e.target.value.slice(0, 12))} />
+          <input aria-label="Actor ID" className={`${fieldBase} h-9 w-40 font-mono text-[13px]`} placeholder="Actor, e.g. S24009999" value={actor} onChange={(e) => setActor(e.target.value.slice(0, 12))} />
         </div>
         {!ev.data ? <Rows n={8} /> : ev.data.length === 0 ? <Empty title="No matching events" /> : (
           <ul className="divide-y divide-line">
@@ -301,7 +301,7 @@ export function ThreatHunt() {
               <li key={r.username + r.succeededAt} className="flex items-center gap-3 rounded-2xl bg-amber-soft/60 p-3.5"><Mono className="text-ink">{r.username}</Mono><span className="text-[13px] text-ink-2">{r.failures} failures, then signed in {timeAgo(r.succeededAt)}</span></li>
             ))}</ul>
           )}
-          <p className="mt-4 text-[12.5px] leading-relaxed text-ink-3">Limits: the data is synthetic and the attacker behaviour is scripted (see the probe account STU1099), so this shows the detection logic works, not how often real attackers would trigger it.</p>
+          <p className="mt-4 text-[12.5px] leading-relaxed text-ink-3">Limits: the data is synthetic and the attacker behaviour is scripted (see the probe account S24009999, probe.test), so this shows the detection logic works, not how often real attackers would trigger it.</p>
         </Card>
       </div>
     </>
@@ -420,6 +420,7 @@ export function People() {
         <div className="space-y-4">
           <p className="text-[14px] text-ink-2">{pick?.display_name} will have to scan a new QR code at their next sign-in. Use this only after confirming their identity, for example when they have lost their phone.</p>
           <Field label="Confirm with your authenticator code" htmlFor="rc"><CodeInput id="rc" value={code} onChange={setCode} /></Field>
+          <DemoCodeHint />
           {err && <Notice tone="seal">{err}</Notice>}
           <div className="flex justify-end gap-2"><Button tone="ghost" onClick={() => setPick(null)}>Cancel</Button><Button tone="danger" loading={busy} disabled={code.length !== 6} onClick={reset}>Reset two-step sign-in</Button></div>
         </div>

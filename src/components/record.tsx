@@ -144,10 +144,10 @@ export function GradeHistory({ history }: { history: RecordData["history"] }) {
   );
 }
 
-export function ProfileCard({ data, children }: { data: RecordData; children?: ReactNode }) {
+export function ProfileCard({ data, children, stacked }: { data: RecordData; children?: ReactNode; stacked?: boolean }) {
   const st = standing(data.summary.gpa);
   return (
-    <Card className="flex flex-col gap-5 sm:flex-row sm:items-center">
+    <Card className={clsx("flex flex-col gap-5", !stacked && "sm:flex-row sm:items-center")}>
       <GpaDial gpa={data.summary.gpa} credits={data.summary.credits} />
       <div className="min-w-0 flex-1 space-y-3">
         <div className="flex flex-wrap items-center gap-2">

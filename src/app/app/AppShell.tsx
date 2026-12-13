@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { LogOut, ShieldCheck, Clock3, Bell } from "lucide-react";
 import { BrandMark } from "@/components/Brand";
-import { Avatar, ToastProvider } from "@/components/ui";
+import { Avatar, DemoCodeCtx, ToastProvider } from "@/components/ui";
 import { UserCtx, type User } from "@/components/user";
 import { api } from "@/lib/api";
 import { ROLE_LABEL } from "@/lib/format";
@@ -127,6 +127,7 @@ export function AppShell({ user, children }: { user: User; children: ReactNode }
   const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
   return (
     <UserCtx.Provider value={user}>
+      <DemoCodeCtx.Provider value={!!user.demoCode}>
       <ToastProvider>
         <div className="mx-auto max-w-[1320px] px-3 pb-10 pt-4 sm:px-6 sm:pt-6">
           <div className="sheet rounded-[32px] p-3 sm:p-5">
@@ -166,6 +167,7 @@ export function AppShell({ user, children }: { user: User; children: ReactNode }
           </p>
         </div>
       </ToastProvider>
+      </DemoCodeCtx.Provider>
     </UserCtx.Provider>
   );
 }
