@@ -1,0 +1,48 @@
+
+/home/claude/cybr460/scripts/dast-probe.mjs
+  32:52  warning  Function Call Object Injection Sink  security/detect-object-injection
+  33:22  warning  Generic Object Injection Sink        security/detect-object-injection
+  33:37  warning  Generic Object Injection Sink        security/detect-object-injection
+
+/home/claude/cybr460/scripts/lib/client.mjs
+  15:20  warning  Generic Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/src/app/api/avatars/[id]/route.ts
+  9:15  warning  Variable Assigned to Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/src/app/app/AppShell.tsx
+   39:38  warning  Generic Object Injection Sink  security/detect-object-injection
+  108:83  warning  Generic Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/src/app/app/account/page.tsx
+  28:275  warning  Generic Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/src/components/ui.tsx
+  76:25  warning  Generic Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/src/components/views/auditor.tsx
+  410:211  warning  Generic Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/src/server/audit.ts
+   30:29  warning  Generic Object Injection Sink               security/detect-object-injection
+   31:63  warning  Generic Object Injection Sink               security/detect-object-injection
+   32:37  warning  Generic Object Injection Sink               security/detect-object-injection
+   33:10  warning  Generic Object Injection Sink               security/detect-object-injection
+   42:81  warning  Function Call Object Injection Sink         security/detect-object-injection
+  181:13  warning  Variable Assigned to Object Injection Sink  security/detect-object-injection
+  295:41  warning  Generic Object Injection Sink               security/detect-object-injection
+  295:53  warning  Generic Object Injection Sink               security/detect-object-injection
+  296:13  warning  Generic Object Injection Sink               security/detect-object-injection
+  296:58  warning  Generic Object Injection Sink               security/detect-object-injection
+
+/home/claude/cybr460/src/server/gateway/http.ts
+  77:16  warning  Variable Assigned to Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/src/server/svc.ts
+  48:19  warning  Generic Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/src/server/totp.ts
+  46:18  warning  Generic Object Injection Sink  security/detect-object-injection
+
+✖ 23 problems (0 errors, 23 warnings)
+

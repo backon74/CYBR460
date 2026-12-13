@@ -1,0 +1,56 @@
+
+/home/claude/cybr460/scripts/lib/client.mjs
+   8:10  error    'Buffer' is not defined        no-undef
+  12:15  error    'Buffer' is not defined        no-undef
+  15:20  warning  Generic Object Injection Sink  security/detect-object-injection
+  17:49  error    'setTimeout' is not defined    no-undef
+
+/home/claude/cybr460/src/app/api/avatars/[id]/route.ts
+  9:15  warning  Variable Assigned to Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/src/app/app/AppShell.tsx
+   39:38  warning  Generic Object Injection Sink  security/detect-object-injection
+  108:83  warning  Generic Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/src/app/app/account/page.tsx
+  28:275  warning  Generic Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/src/components/record.tsx
+  276:5  error  Definition for rule 'react-hooks/exhaustive-deps' was not found  react-hooks/exhaustive-deps
+
+/home/claude/cybr460/src/components/ui.tsx
+  76:25  warning  Generic Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/src/components/views/auditor.tsx
+    8:137  error    'inputCls' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  410:211  warning  Generic Object Injection Sink                                               security/detect-object-injection
+
+/home/claude/cybr460/src/server/audit.ts
+   30:29  warning  Generic Object Injection Sink               security/detect-object-injection
+   31:63  warning  Generic Object Injection Sink               security/detect-object-injection
+   32:37  warning  Generic Object Injection Sink               security/detect-object-injection
+   33:10  warning  Generic Object Injection Sink               security/detect-object-injection
+   42:81  warning  Function Call Object Injection Sink         security/detect-object-injection
+  181:13  warning  Variable Assigned to Object Injection Sink  security/detect-object-injection
+  295:41  warning  Generic Object Injection Sink               security/detect-object-injection
+  295:53  warning  Generic Object Injection Sink               security/detect-object-injection
+  296:13  warning  Generic Object Injection Sink               security/detect-object-injection
+  296:58  warning  Generic Object Injection Sink               security/detect-object-injection
+
+/home/claude/cybr460/src/server/gateway/http.ts
+  77:16  warning  Variable Assigned to Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/src/server/svc.ts
+  48:19  warning  Generic Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/src/server/totp.ts
+  46:18  warning  Generic Object Injection Sink  security/detect-object-injection
+
+/home/claude/cybr460/tests/harness.ts
+  103:7   error  'step' is never reassigned. Use 'const' instead  prefer-const
+  125:56  error  Unexpected any. Specify a different type         @typescript-eslint/no-explicit-any
+  136:16  error  Unexpected any. Specify a different type         @typescript-eslint/no-explicit-any
+
+✖ 28 problems (8 errors, 20 warnings)
+  1 error and 0 warnings potentially fixable with the `--fix` option.
+

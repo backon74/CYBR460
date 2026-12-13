@@ -1,0 +1,26 @@
+PASS  P01  anonymous calls to 13 protected routes
+      statuses: 401
+PASS  P02  student session on 10 staff-only routes
+      statuses: 403
+PASS  P03  16 cross-student record requests (IDOR, CWE-639)
+      leaks: 0, statuses: 403
+PASS  P04  20 injection and fuzz requests
+      server errors or reflections: 0, statuses: 403,200,422
+PASS  P05  stored XSS payload in an advising message
+      status 422, content-type application/json; charset=utf-8
+PASS  P06  PUT, DELETE and PATCH on read-only routes
+      statuses: 405
+PASS  P07  security headers, cookie flags, no framework banner
+      missing headers: none; cookie flags ok: true; x-powered-by absent: true
+PASS  P08  malformed and mass-assignment JSON bodies
+      statuses: 422,422,422,422,422
+PASS  P09  direct calls to the identity provider without client or control secret
+      statuses: 401,401,401
+PASS  P10  seven wrong-password logins for one username
+      statuses: 401,401,401,401,401,429,429
+PASS  P11  cross-site write without the CSRF header or from a foreign Origin
+      statuses: 403,403
+PASS  P12  guessing the 6-digit second factor
+      statuses: 401,401,401,401,401,429,401
+
+12/12 probes passed against http://localhost:3000 at 2026-12-13T18:58:55.679Z

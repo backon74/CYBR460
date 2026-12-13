@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="45" failures="0" errors="0" time="7.450079374">
+    <testsuite name="tests/security.test.ts" timestamp="2026-12-13T18:56:18.615Z" hostname="vm" tests="37" failures="0" errors="0" skipped="0" time="7.4447861">
+        <testcase classname="tests/security.test.ts" name="SR01 / SR02 record-level authorization &gt; TC01 student reads own record" time="0.01601366">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR01 / SR02 record-level authorization &gt; TC02 student changes the ID to another student&apos;s record: 403, nothing leaked, denial logged" time="0.016414648">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR01 / SR02 record-level authorization &gt; TC03 assigned advisor allowed, unassigned advisor denied" time="0.011249272">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR01 / SR02 record-level authorization &gt; TC04 revoking the assignment ends access and makes a pending approval stale" time="0.047856557">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR03 / SR08 correction workflow &gt; TC05 advisor cannot approve: denied at the gateway and again at the PDP when the gateway is bypassed" time="0.008216525">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR03 / SR08 correction workflow &gt; TC06 a dual-role user cannot approve their own request (separation of duties)" time="0.013706285">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR03 / SR08 correction workflow &gt; TC07 a rejected request leaves the grade unchanged and keeps the history" time="0.017966688">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR03 / SR08 correction workflow &gt; TC08 an unassigned advisor cannot propose a correction; the student comes from the record, not the client" time="0.015711468">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR03 / SR08 correction workflow &gt; TC09 a student gets 403 on every staff route" time="0.049100146">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR10 service-to-service authentication &gt; TC10 internal services reject missing, wrong-audience and non-allow-listed callers" time="0.002644835">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR05 tokens, sessions and login throttling &gt; TC11 a freshly issued session token lives exactly 900 s and carries MFA" time="0.001002622">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR05 tokens, sessions and login throttling &gt; TC12 missing, oversized, altered, expired, forged and alg:none tokens are rejected with distinct reasons" time="0.005072526">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR05 tokens, sessions and login throttling &gt; TC13 five wrong passwords lock the username; the right password is then refused too; unknown usernames behave identically" time="0.458448227">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR05 tokens, sessions and login throttling &gt; TC14 logout revokes the token; cookie flags are HttpOnly, Secure, SameSite=Strict; writes without the CSRF header are refused" time="0.070927108">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR06 input validation and safe errors &gt; TC15 error bodies are generic: no stack trace, no echo of the input" time="0.003536593">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR06 input validation and safe errors &gt; TC16 malformed student, correction and enrollment IDs get 4xx, never 5xx" time="0.008285733">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR06 input validation and safe errors &gt; TC17 wrong types, out-of-range values and oversized bodies are refused and nothing is stored" time="0.005556451">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR06 input validation and safe errors &gt; TC18 quote characters in permitted free text are stored as data with no SQL effect" time="0.005904784">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR07 identity provider failure handling &gt; TC19 outage, timeout, malformed reply and forged token: 503, no session, no internals" time="3.064084816">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR07 identity provider failure handling &gt; TC20 the failure-mode control endpoint refuses callers without the control secret" time="0.000765134">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="Fail closed when internal dependencies are down &gt; TC21 PDP outage: record reads are denied, never allowed" time="0.012329723">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="Fail closed when internal dependencies are down &gt; TC22 audit outage: a correction submission is refused and voided; the grade is unchanged" time="0.007196783">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR04 / SR09 audit and anomaly detection &gt; TC23 login, denial, submission and decision produce events; no password, token or code is ever written" time="0.002727776">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR04 / SR09 audit and anomaly detection &gt; TC24 synthetic timelines: 4 denials no alert; the 5th inside 10 minutes alerts; denials spread beyond the window do not" time="0.087582722">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR04 / SR09 audit and anomaly detection &gt; TC25 repeatedly requesting another student&apos;s record raises a HIGH alert and an escalation record on the 5th denial" time="0.075514758">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR04 / SR09 audit and anomaly detection &gt; TC26 non-auditors cannot read audit events or alerts" time="0.023422169">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="SR04 / SR09 audit and anomaly detection &gt; TC38 enumeration of three different students raises an alert below the SR09 threshold (closes PR2 risk R5)" time="0.068190909">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="End-to-end, integrity and operations &gt; TC27 request, note, correction, step-up approval, student sees the change" time="0.045602477">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="End-to-end, integrity and operations &gt; TC28 history keeps old/new value, requester, approver and time; replay and conflicting submissions get 409" time="0.01772696">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="End-to-end, integrity and operations &gt; TC29 ten parallel approvals of one request: exactly one succeeds and the grade changes once" time="0.022268957">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="End-to-end, integrity and operations &gt; TC30 contact data, TOTP secrets and passwords are never stored in clear" time="0.000968413">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="End-to-end, integrity and operations &gt; TC31 operational: 60 authorised record reads, p95 under 1000 ms" time="0.382575426">
+            <system-out>
+TC31 p50=5.3ms p95=11.9ms
+
+            </system-out>
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="End-to-end, integrity and operations &gt; TC32 audit rows cannot be edited or deleted; a real edit (with triggers forcibly disabled) is detected by /verify" time="0.034612331">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="MFA &gt; TC34 a TOTP code cannot be replayed" time="0.094090683">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="MFA &gt; TC35 a recovery code signs in once and only once" time="0.136989899">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="MFA &gt; TC37 a session token without a second factor is refused by the gateway" time="0.003524279">
+        </testcase>
+        <testcase classname="tests/security.test.ts" name="MFA &gt; TC39 the IdP address comes from configuration, never from the Host header" time="0.040438013">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/totp.test.ts" timestamp="2026-12-13T18:56:18.621Z" hostname="vm" tests="8" failures="0" errors="0" skipped="0" time="0.005293274">
+        <testcase classname="tests/totp.test.ts" name="TC33 TOTP implementation against RFC 6238 Appendix B &gt; T=59" time="0.001665988">
+        </testcase>
+        <testcase classname="tests/totp.test.ts" name="TC33 TOTP implementation against RFC 6238 Appendix B &gt; T=1111111109" time="0.000259959">
+        </testcase>
+        <testcase classname="tests/totp.test.ts" name="TC33 TOTP implementation against RFC 6238 Appendix B &gt; T=1111111111" time="0.000125361">
+        </testcase>
+        <testcase classname="tests/totp.test.ts" name="TC33 TOTP implementation against RFC 6238 Appendix B &gt; T=1234567890" time="0.000191427">
+        </testcase>
+        <testcase classname="tests/totp.test.ts" name="TC33 TOTP implementation against RFC 6238 Appendix B &gt; T=2000000000" time="0.000115402">
+        </testcase>
+        <testcase classname="tests/totp.test.ts" name="TC33 TOTP implementation against RFC 6238 Appendix B &gt; T=20000000000" time="0.000182386">
+        </testcase>
+        <testcase classname="tests/totp.test.ts" name="TC33 TOTP implementation against RFC 6238 Appendix B &gt; accepts one step of drift, refuses two, and refuses steps at or before the last one used" time="0.000719094">
+        </testcase>
+        <testcase classname="tests/totp.test.ts" name="TC33 TOTP implementation against RFC 6238 Appendix B &gt; base32 round-trips" time="0.000786542">
+        </testcase>
+    </testsuite>
+</testsuites>
