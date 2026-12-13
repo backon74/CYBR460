@@ -40,25 +40,28 @@ function navFor(roles: string[]) {
 }
 
 function SessionClock({ exp }: { exp: number }) {
-  const [left, setLeft] = useState(() => exp - Math.floor(Date.now() / 1000));
+  // Starts empty and fills in after mount, so the server and browser render the same markup.
+  const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
-    const t = setInterval(() => {
+    const tick = () => {
       const l = exp - Math.floor(Date.now() / 1000);
       setLeft(l);
       if (l <= 0) window.location.href = "/login?expired=1";
-    }, 1000);
+    };
+    tick();
+    const t = setInterval(tick, 1000);
     return () => clearInterval(t);
   }, [exp]);
-  const m = Math.max(0, Math.floor(left / 60));
-  const s = Math.max(0, left % 60);
-  const warn = left < 180;
+  const m = left === null ? 0 : Math.max(0, Math.floor(left / 60));
+  const s = left === null ? 0 : Math.max(0, left % 60);
+  const warn = left !== null && left < 180;
   return (
     <span
       title="Sessions last 15 minutes (SR05). You'll be asked to sign in again when this reaches zero."
       className={clsx("hidden h-9 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium tnum sm:inline-flex", warn ? "bg-amber-soft text-amber" : "frost text-ink-2")}
     >
       <Clock3 className="size-3.5" aria-hidden />
-      {m}:{String(s).padStart(2, "0")}
+      {left === null ? "--:--" : `${m}:${String(s).padStart(2, "0")}`}
       <span className="sr-only">left in this session</span>
     </span>
   );

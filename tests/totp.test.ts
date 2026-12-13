@@ -21,3 +21,15 @@ describe("TC33 TOTP implementation against RFC 6238 Appendix B", () => {
     expect(base32Decode(base32Encode(b))).toEqual(b);
   });
 });
+
+import { remainingPlan, BLOCKS, nextTerm } from "@/lib/catalog";
+describe("TC44 graduation plan handles any number of retakes (regression for D12)", () => {
+  it("packs remaining courses five per term with real term names", () => {
+    const passed = new Set<string>();
+    const plan = remainingPlan(passed, new Set(BLOCKS[6]));
+    expect(plan.length).toBe(7);
+    expect(plan.every((t) => /^(Spring|Fall) 20\d\d$/.test(t.term) && t.courses.length <= 5)).toBe(true);
+    expect(plan[0].term).toBe("Spring 2027");
+    expect(nextTerm("Spring 2027")).toBe("Fall 2027");
+  });
+});

@@ -60,7 +60,7 @@ export const COURSES: Record<string, { title: string; credits: number; area: Are
 };
 
 /** "COSC372" -> "COSC 372" for display. */
-export const fmtCode = (c: string) => c.replace(/^([A-Z]{4})(\d{3})$/, "$1 $2");
+export const fmtCode = (c?: string | null) => (c ? c.replace(/^([A-Z]{4})(\d{3})$/, "$1 $2") : "");
 
 /** Eight blocks of 15 credits = 120. Completed terms take blocks in order; Fall 2026 is always block 7. */
 export const BLOCKS: string[][] = [
@@ -78,11 +78,22 @@ export const TERM_SEQUENCE = ["Fall 2023", "Spring 2024", "Fall 2024", "Spring 2
 export const termOrder = (t: string) => TERM_SEQUENCE.indexOf(t) + 1;
 export const shortTerm = (t: string) => `${t.startsWith("Fall") ? "F" : "S"}${t.slice(-2)}`;
 
-/** Courses still needed (failed courses must be retaken), placed into the terms after the current one. */
+/** The term after a given one: Fall 2026 -> Spring 2027 -> Fall 2027 ... (summer is not planned). */
+export const nextTerm = (t: string) => (t.startsWith("Fall") ? `Spring ${Number(t.slice(-4)) + 1}` : `Fall ${t.slice(-4)}`);
+
+/**
+ * Courses still needed (failed courses must be retaken, so they appear here again), in study-plan
+ * order and packed five per term into the terms after the current one. Works for any number of retakes.
+ */
 export function remainingPlan(passed: Set<string>, inProgress: Set<string>) {
-  const pending = BLOCKS.map((b) => b.filter((c) => !passed.has(c) && !inProgress.has(c))).filter((b) => b.length);
-  const startIdx = TERM_SEQUENCE.indexOf(CURRENT_TERM) + 1;
-  return pending.map((codes, i) => ({ term: TERM_SEQUENCE[startIdx + i], courses: codes.map((code) => ({ code, ...COURSES[code] })) }));
+  const todo = BLOCKS.flat().filter((c) => !passed.has(c) && !inProgress.has(c));
+  const plan: { term: string; courses: ({ code: string } & (typeof COURSES)[string])[] }[] = [];
+  let term = CURRENT_TERM;
+  for (let i = 0; i < todo.length; i += 5) {
+    term = nextTerm(term);
+    plan.push({ term, courses: todo.slice(i, i + 5).map((code) => ({ code, ...COURSES[code] })) });
+  }
+  return plan;
 }
 
 export type Day = "Sun" | "Mon" | "Tue" | "Wed" | "Thu";

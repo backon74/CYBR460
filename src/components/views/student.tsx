@@ -10,6 +10,7 @@ import { AccessDenied, AdvisorCard, CorrectionDialog, GradeHistory, NotesPanel, 
 import { AcademicCalendar, DegreeProgress, ExamList, GraduationPlan, SummaryStrip, TermGpaChart, Timetable, useAcademics } from "@/components/academics";
 import { MEETINGS, todayISO } from "@/lib/catalog";
 import { useLive } from "@/lib/live";
+import { Safe } from "@/components/Safe";
 
 export interface AdvisingRow { id: string; topic: string; message: string; status: string; response: string | null; created_at: string; responded_at: string | null; advisor_name?: string; student_name?: string; student_id: string }
 
@@ -95,16 +96,16 @@ export function StudentOverview() {
           {d && <NextExamBanner courses={a.current} />}
           <div className="grid gap-3 lg:grid-cols-12 sm:gap-4">
             <div className="space-y-3 sm:space-y-4 lg:col-span-8">
-              {d ? <ProfileCard data={d} /> : <Skeleton className="h-[190px] rounded-[22px]" />}
-              {d ? <Timetable courses={a.current} /> : <Skeleton className="h-[360px] rounded-[22px]" />}
+              {d ? <Safe label="ProfileCard"><ProfileCard data={d} /></Safe> : <Skeleton className="h-[190px] rounded-[22px]" />}
+              {d ? <Safe label="Timetable"><Timetable courses={a.current} /></Safe> : <Skeleton className="h-[360px] rounded-[22px]" />}
               <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
-                {d ? <ExamList courses={a.current} /> : <Skeleton className="h-[300px] rounded-[22px]" />}
-                {d ? <DegreeProgress a={a} /> : <Skeleton className="h-[300px] rounded-[22px]" />}
+                {d ? <Safe label="ExamList"><ExamList courses={a.current} /></Safe> : <Skeleton className="h-[300px] rounded-[22px]" />}
+                {d ? <Safe label="DegreeProgress"><DegreeProgress a={a} /></Safe> : <Skeleton className="h-[300px] rounded-[22px]" />}
               </div>
             </div>
             <div className="space-y-3 sm:space-y-4 lg:col-span-4">
-              {d ? <AdvisorCard advisor={d.advisor} onAsk={() => setAsk(true)} /> : <Skeleton className="h-[180px] rounded-[22px]" />}
-              <AcademicCalendar />
+              {d ? <Safe label="AdvisorCard"><AdvisorCard advisor={d.advisor} onAsk={() => setAsk(true)} /></Safe> : <Skeleton className="h-[180px] rounded-[22px]" />}
+              <Safe label="AcademicCalendar"><AcademicCalendar /></Safe>
               <Card>
                 <CardHead title="Your questions" action={<Link href="/app/advising" className="text-[13px] font-medium text-sea hover:underline">All</Link>} />
                 {!adv.data ? <Rows n={2} /> : adv.data.length === 0 ? <p className="text-[13.5px] text-ink-3">You haven&apos;t asked anything yet.</p> : (
@@ -162,11 +163,11 @@ export function RecordPage({ studentId }: { studentId: string }) {
             <p className="text-[14px] font-medium">{d.pending.length === 1 ? "A grade correction on this record is" : `${d.pending.length} grade corrections on this record are`} waiting for registrar approval.</p>
           </div>
         )}
-        {d ? <SummaryStrip a={a} standing={standing(a.cumulative)} /> : <Skeleton className="h-[150px] rounded-[22px]" />}
+        {d ? <Safe label="SummaryStrip"><SummaryStrip a={a} standing={standing(a.cumulative)} /></Safe> : <Skeleton className="h-[150px] rounded-[22px]" />}
         <div className="grid gap-3 sm:gap-4 lg:grid-cols-12">
           <div className="space-y-3 sm:space-y-4 lg:col-span-8">
-            {d ? <TermGpaChart a={a} /> : <Skeleton className="h-[320px] rounded-[22px]" />}
-            {d ? <GraduationPlan a={a} /> : <Skeleton className="h-[260px] rounded-[22px]" />}
+            {d ? <Safe label="TermGpaChart"><TermGpaChart a={a} /></Safe> : <Skeleton className="h-[320px] rounded-[22px]" />}
+            {d ? <Safe label="GraduationPlan"><GraduationPlan a={a} /></Safe> : <Skeleton className="h-[260px] rounded-[22px]" />}
             <Card>
               <CardHead title="Transcript" hint={isAdvisor ? "To fix a grade, choose Request correction on that course. A registrar must approve it." : "Every course, newest term first."} />
               {d ? <Transcript enrollments={d.enrollments} pending={d.pending} onCorrect={isAdvisor ? setTarget : undefined} /> : <Rows n={6} />}
@@ -177,9 +178,9 @@ export function RecordPage({ studentId }: { studentId: string }) {
               <Card className="!p-4"><div className="flex items-center gap-3"><Avatar id={d.advisor.id} name={d.advisor.name} size={40} /><div><p className="text-[12.5px] text-ink-3">Assigned advisor</p><p className="font-medium">{d.advisor.honorific} {d.advisor.name}</p></div></div></Card>
             )}
             {d && self && <AdvisorCard advisor={d.advisor} />}
-            {d ? <DegreeProgress a={a} /> : <Skeleton className="h-[360px] rounded-[22px]" />}
-            {d && <GradeHistory history={d.history} />}
-            {isAdvisor && <NotesPanel studentId={studentId} />}
+            {d ? <Safe label="DegreeProgress"><DegreeProgress a={a} /></Safe> : <Skeleton className="h-[360px] rounded-[22px]" />}
+            {d && <Safe label="GradeHistory"><GradeHistory history={d.history} /></Safe>}
+            {isAdvisor && <Safe label="NotesPanel"><NotesPanel studentId={studentId} /></Safe>}
           </div>
         </div>
       </div>

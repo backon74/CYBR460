@@ -60,7 +60,7 @@ export function SummaryStrip({ a, standing }: { a: Academics; standing: { label:
     ["Cumulative GPA", a.cumulative?.toFixed(2) ?? "—", "on a 4.00 scale"],
     ["Credits earned", `${a.earned}`, `of ${DEGREE_CREDITS} required`],
     ["Still to complete", `${a.remaining}`, `credits after ${CURRENT_TERM}`],
-    ["Expected graduation", a.graduation.replace(" 20", " ’"), a.plan.length ? `${a.plan.length} more ${a.plan.length === 1 ? "term" : "terms"}` : "after this term"],
+    ["Expected graduation", (a.graduation ?? CURRENT_TERM).replace(" 20", " ’"), a.plan.length ? `${a.plan.length} more ${a.plan.length === 1 ? "term" : "terms"}` : "after this term"],
   ];
   return (
     <Card className="!p-0">

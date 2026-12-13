@@ -10,6 +10,7 @@ import { useUser, has } from "@/components/user";
 import { Avatar, Badge, Button, Card, CardHead, CodeInput, DemoCodeHint, Dialog, fieldBase, Empty, Field, GradeChip, Mono, Notice, Rows, Segmented, StatusBadge, inputCls, useToast } from "@/components/ui";
 import { CorrectionSteps, PageHead } from "@/components/record";
 import { useLive } from "@/lib/live";
+import { Safe } from "@/components/Safe";
 import { play } from "@/lib/sound";
 import type { AdvisingRow } from "./student";
 
@@ -288,7 +289,7 @@ export function RegistrarQueue({ heading = true }: { heading?: boolean }) {
       {!heading && <div className="mb-3 flex justify-end"><Segmented value={tab} onChange={setTab} options={[{ value: "queue", label: "Waiting" }, { value: "decided", label: "Decided" }]} /></div>}
       <div className="space-y-3">
         {!list.data ? <Rows n={3} /> : list.data.length === 0 ? <Card><Empty title={tab === "queue" ? "Nothing to decide" : "No decisions yet"}>{tab === "queue" ? "New requests from advisors appear here." : undefined}</Empty></Card> : list.data.map((c) => (
-          <CorrectionCard
+          <Safe key={c.id} label="correction"><CorrectionCard
             key={c.id}
             c={c}
             actions={tab === "queue" && c.status === "pending" ? (
@@ -297,7 +298,7 @@ export function RegistrarQueue({ heading = true }: { heading?: boolean }) {
                 <Button tone="secondary" size="lg" onClick={() => setPick({ c, mode: "reject" })}>Reject</Button>
               </>
             ) : undefined}
-          />
+          /></Safe>
         ))}
       </div>
       <DecisionDialog c={pick?.c ?? null} mode={pick?.mode ?? "approve"} onClose={() => setPick(null)} onDone={() => { setPick(null); void list.reload(); }} />

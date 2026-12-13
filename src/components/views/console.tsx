@@ -11,6 +11,7 @@ import { play } from "@/lib/sound";
 import { useUser } from "@/components/user";
 import { Badge, Button, Card, CodeInput, DemoCodeHint, Empty, Notice, Rows, fieldBase, useToast } from "@/components/ui";
 import { PageHead } from "@/components/record";
+import { Safe } from "@/components/Safe";
 
 interface Ev { seq: number; at: string; actor: string; action: string; outcome: string; target: string | null; details: Record<string, string>; hash: string }
 interface Alert { id: string; rule: string; severity: string; actor: string; status: string; event_count: number; distinct_targets: number; first_seen: string; last_seen: string }
@@ -192,7 +193,7 @@ function BreakIt() {
       icon={<Wrench className="size-5" />}
       title="Break something on purpose"
       what="A secure system has to fail safely. Switch off one part, try to use SRAS, and see that it refuses instead of letting people through. Each switch turns itself back on after 2 minutes."
-      className="lg:col-span-12"
+      
     >
       <div className="grid gap-3 md:grid-cols-3">
         {PARTS.map((p) => {
@@ -261,7 +262,7 @@ function Activity({ name }: { name: (id?: string | null) => string }) {
   const ev = useApi<Ev[]>("/api/audit/events?limit=14");
   useEffect(() => { const t = setInterval(() => void ev.reload(), 5000); return () => clearInterval(t); }, [ev]);
   return (
-    <Step n={4} icon={<ShieldCheck className="size-5" />} title="What just happened" what="Every action anyone takes, in plain words, newest first. Updates every few seconds." className="lg:col-span-7">
+    <Step n={4} icon={<ShieldCheck className="size-5" />} title="What just happened" what="Every action anyone takes, in plain words, newest first. Updates every few seconds.">
       {!ev.data ? <Rows n={6} /> : (
         <ul className="divide-y divide-line">
           {ev.data.map((e) => {
@@ -299,7 +300,7 @@ function ResetApp({ users, reload }: { users: Acct[] | null; reload: () => void 
     } catch (e) { setErr((e as ApiError).message); setCode(""); } finally { setBusy(false); }
   };
   return (
-    <Card className="lg:col-span-5">
+    <Card className="h-full">
       <div className="flex items-start gap-3.5">
         <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-ink/[0.06] text-ink"><KeyRound className="size-5" /></span>
         <div>
@@ -330,11 +331,11 @@ export function SecurityConsole() {
         sub="This is the security console. Walk through the four steps to show how SRAS spots attacks, protects its records and fails safely."
       />
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7"><Alerts name={name} /></div>
-        <div className="lg:col-span-5"><LogCheck /></div>
-        <BreakIt />
-        <Activity name={name} />
-        <ResetApp users={users.data} reload={users.reload} />
+        <div className="lg:col-span-7"><Safe label="alerts"><Alerts name={name} /></Safe></div>
+        <div className="lg:col-span-5"><Safe label="log"><LogCheck /></Safe></div>
+        <div className="lg:col-span-12"><Safe label="break"><BreakIt /></Safe></div>
+        <div className="lg:col-span-7"><Safe label="activity"><Activity name={name} /></Safe></div>
+        <div className="lg:col-span-5"><Safe label="reset"><ResetApp users={users.data} reload={users.reload} /></Safe></div>
       </div>
       <p className="mt-4 text-center text-[12.5px] text-white/55">
         For the written report: <Link href="/app/hunt" className="underline">threat hunt results</Link> and <Link href="/app/lab" className="underline">detailed failure tests</Link>.
