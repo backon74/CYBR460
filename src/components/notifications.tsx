@@ -95,8 +95,8 @@ export function NotificationCenter() {
     const order = ["alert.raised", "grade.changed", "correction.approved", "correction.new", "correction.rejected", "correction.closed"];
     const top = order.find((k) => kinds.includes(k)) ?? kinds[0];
     play(look(top).sound);
-    for (const n of others)
-      if (!look(n.kind).sticky) setTimeout(() => dismiss(n), 10000);
+    // Pop-ups never block the page for long: they hide themselves and stay in the bell's list.
+    for (const n of others) setTimeout(() => setPops((p) => p.filter((x) => x.id !== n.id)), look(n.kind).sticky ? 15000 : 10000);
     first.current = false;
   }, [dismiss]);
 
@@ -179,7 +179,7 @@ export function NotificationCenter() {
                 </div>
                 <button onClick={() => dismiss(n)} className="grid size-7 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-ink/5" aria-label="Dismiss"><X className="size-4" /></button>
               </div>
-              {!L.sticky && <span className="block h-1 origin-left bg-lime-deep timer-bar" />}
+              <span className="block h-1 origin-left bg-lime-deep timer-bar" style={{ animationDuration: L.sticky ? "15s" : "10s" }} />
             </div>
           );
         })}
