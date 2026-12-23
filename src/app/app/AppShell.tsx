@@ -146,12 +146,18 @@ const ROLE_TITLE: Record<string, [string, string]> = {
   student: ["Student", "Student portal"],
 };
 const primaryRole = (roles: string[]) => ["auditor", "registrar", "advisor", "student"].find((r) => roles.includes(r)) ?? "student";
+// Users holding several roles see all of them, e.g. "Advisor and registrar".
+const roleChip = (roles: string[], single: string) => {
+  const names = Object.entries(ROLE_TITLE).reverse().filter(([r]) => roles.includes(r)).map(([, [n]], i) => (i === 0 ? n : n.toLowerCase()));
+  return names.length < 2 ? single : new Intl.ListFormat("en", { type: "conjunction" }).format(names);
+};
 
 export function AppShell({ user, children }: { user: User; children: ReactNode }) {
   const path = usePathname();
   const items = navFor(user.roles);
   const role = primaryRole(user.roles);
-  const [mark, chip] = ROLE_TITLE[role];
+  const [mark, single] = ROLE_TITLE[role];
+  const chip = roleChip(user.roles, single);
   // Drafts saved by someone else who used this tab are never shown and are removed.
   useEffect(() => clearDrafts(user.id), [user.id]);
   const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
@@ -168,7 +174,7 @@ export function AppShell({ user, children }: { user: User; children: ReactNode }
                 <BrandMark size={34} />
                 <span className="brand-word text-[19px] font-semibold tracking-[0.02em]">SRAS</span>
               </Link>
-              <span className={clsx("hidden rounded-full px-3 py-1 text-[12.5px] font-semibold md:inline", role === "auditor" ? "bg-lime text-lime-ink" : "bg-ink text-white")}>{chip}</span>
+              <span className={clsx("rounded-full px-3 py-1 text-[12.5px] font-semibold", role === "auditor" ? "bg-lime text-lime-ink" : "bg-ink text-white")}>{chip}</span>
               <nav className="order-last w-full overflow-x-auto sm:order-none sm:mx-auto sm:w-auto" aria-label="Main">
                 <ul className="frost flex w-max gap-1 rounded-full p-1">
                   {items.map((i) => (
