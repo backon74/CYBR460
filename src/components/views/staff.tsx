@@ -109,6 +109,9 @@ export function AdvisorInbox() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const toast = useToast();
+  // A draft belongs to one question only: start empty for each question and discard it on close.
+  const open = (a: AdvisingRow) => { if (a.id !== replying?.id) setText(""); setReplying(a); setErr(null); };
+  const close = () => { setReplying(null); setText(""); setErr(null); };
   const send = async () => {
     if (!replying) return;
     setBusy(true);
@@ -140,19 +143,19 @@ export function AdvisorInbox() {
                 {a.response ? (
                   <div className="mt-3 rounded-2xl bg-ink/[0.035] p-3.5 text-[14px]"><p className="text-[12.5px] text-ink-3">Your reply, {timeAgo(a.responded_at)}</p><p className="mt-1">{a.response}</p></div>
                 ) : (
-                  <Button size="sm" className="mt-3" onClick={() => { setReplying(a); setErr(null); }}><Reply className="size-3.5" /> Reply</Button>
+                  <Button size="sm" className="mt-3" onClick={() => open(a)}><Reply className="size-3.5" /> Reply</Button>
                 )}
               </div>
             </div>
           </Card>
         ))}
       </div>
-      <Dialog open={!!replying} onClose={() => setReplying(null)} title={`Reply to ${replying?.student_name?.split(" ")[0] ?? ""}`}>
+      <Dialog open={!!replying} onClose={close} title={`Reply to ${replying?.student_name?.split(" ")[0] ?? ""}`}>
         <div className="space-y-4">
           <p className="rounded-2xl bg-ink/[0.035] p-3.5 text-[14px] text-ink-2">{replying?.message}</p>
           <textarea rows={5} className={`${inputCls} h-auto py-3`} value={text} onChange={(e) => setText(e.target.value.slice(0, 1000))} aria-label="Reply" />
           {err && <Notice tone="seal">{err}</Notice>}
-          <div className="flex justify-end gap-2"><Button tone="ghost" onClick={() => setReplying(null)}>Cancel</Button><Button tone="primary" loading={busy} disabled={text.trim().length < 3} onClick={send}>Send reply</Button></div>
+          <div className="flex justify-end gap-2"><Button tone="ghost" onClick={close}>Cancel</Button><Button tone="primary" loading={busy} disabled={text.trim().length < 3} onClick={send}>Send reply</Button></div>
         </div>
       </Dialog>
     </>
