@@ -103,7 +103,7 @@ account. Copy `.env.example` to `.env.local` to set your own. `npm run dev` also
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 52 automated tests (TC01–TC43) against the real handlers, IdP and database triggers; JUnit in `evidence/junit.xml` |
+| `npm test` | 54 automated tests (TC01–TC45) against the real handlers, IdP and database triggers; JUnit in `evidence/junit.xml` |
 | `npm run lint` | ESLint with `eslint-plugin-security` |
 | `npm run probe` | 12 dynamic probes (P01–P12) against a running server; set `BASE` and `DEMO_PASSWORD` for the deployed site |
 | `npm run hunt` | Threat-hunt hypotheses H1 and H2 over the audit log |

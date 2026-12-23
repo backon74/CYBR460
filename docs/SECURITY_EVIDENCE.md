@@ -38,7 +38,7 @@ Planned checks are marked **planned**; everything else was executed and its raw 
 
 ## 3. Executed tests
 
-`npm test` on 14 Dec 2026: **53 passed, 0 failed** (3 files, about 9 s). Raw output `evidence/test_output.txt`, JUnit `evidence/junit.xml`.
+`npm test` on 23 Dec 2026: **54 passed, 0 failed** (3 files, about 9 s). Raw output `evidence/test_output.txt`, JUnit `evidence/junit.xml`.
 TC31 operational result: p50 about 7 ms, p95 about 13 ms for an authorised record read (in-process, local).
 
 | ID | SR | Case | Result |
@@ -86,6 +86,7 @@ TC31 operational result: p50 about 7 ms, p95 about 13 ms for an authorised recor
 | TC42 | R16 | Same with `DEMO_MFA_BYPASS=off` | 000000 refused; existing demo sessions rejected (401) |
 | TC44 | Ops | Graduation plan with many failed courses (regression for D12) | packs retakes five per term, no crash |
 | TC43 | Privacy | Notifications go only to the people concerned; a user cannot read or mark another user's | student, advisor, registrar and auditor each get only their own; foreign IDs ignored |
+| TC45 | SR11 | Five wrong step-up codes, then the right one (regression for D13) | 401 ×5 then 429; request still pending; `auth.stepup_locked` audited |
 
 ## 4. Static and dynamic analysis
 
@@ -111,6 +112,7 @@ TOTP guessing (401 ×5 then 429).
 | D09 | Test TC34 (first run) | Token `iat` came from `new Date()` and `exp` from `Date.now()`; the gateway's lifetime check could disagree with the IdP | IdP computes both from one timestamp | TC11, TC34 pass |
 | D10 | Visual review | Audit-log filter controls stretched to full width; mobile cards overflowed the sheet | separate field style without `w-full`; grid children `min-width: 0` | screenshots re-checked |
 | D11 | Test TC18 (first run) | `=` was not in the free-text allow-list, so ordinary notes such as "1=1" were refused | allow-list extended with `= * _ [ ]` (still no `< > { } \` or backtick) | TC18 passes |
+| D13 | Code review | Step-up codes had no attempt limit, so a stolen registrar session could keep guessing | Five wrong codes in 5 minutes lock step-up for that account | TC45 fails before the fix and passes after it |
 
 ## 6. Residual risks
 

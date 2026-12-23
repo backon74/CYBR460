@@ -406,6 +406,19 @@ describe("MFA", () => {
   });
 });
 
+describe("Step-up throttling", () => {
+  it("TC45 five wrong step-up codes lock privileged actions, even for the right code (regression for D13)", async () => {
+    const r = new TC("198.51.100.60");
+    await r.login("syeda.registrar");
+    const [c] = await db.query<{ id: string }>("SELECT id FROM correction.requests WHERE requested_by = 'ADV202' AND status = 'pending'");
+    const url = `/api/corrections/${c.id}/decision`;
+    for (let i = 0; i < 5; i++) expect((await r.req(url, { body: { decision: "approve", code: String(100001 + i) } })).status).toBe(401);
+    expect((await r.req(url, { body: { decision: "approve", code: codeFor("syeda.registrar") } })).status).toBe(429);
+    expect((await db.query<{ status: string }>("SELECT status FROM correction.requests WHERE id = $1", [c.id]))[0].status).toBe("pending");
+    expect((await db.query("SELECT 1 FROM audit.events WHERE action = 'auth.stepup_locked'")).length).toBe(1);
+  });
+});
+
 describe("Demo second factor (R16)", () => {
   it("TC41 000000 works for enrollment, sign-in and step-up while the demo switch is on, and is audited", async () => {
     const c = new TC("198.51.100.50");

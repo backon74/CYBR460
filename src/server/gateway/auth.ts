@@ -154,6 +154,12 @@ export async function logout(g: Gw) {
 
 /** Step-up authentication for privileged actions: the IdP must confirm a fresh TOTP code. */
 export async function requireStepUp(g: Gw, code: string, purpose: string) {
+  // Same limit as sign-in codes, so a stolen session can't be used to guess the code (SR11, D13).
+  const bucket = `stepup:${g.session!.sub}`;
+  if ((await failures(bucket)) >= MFA_LIMIT) {
+    await emitSoft(await g.to("audit"), { action: "auth.stepup_locked", outcome: "denied", details: { purpose } });
+    throw new AppError(429, "too_many_attempts", "Too many incorrect codes. Wait 5 minutes and try again.");
+  }
   let r: { status: string; stepup_token?: string };
   try {
     r = await callIdp("stepup", { subject: g.session!.sub, code, purpose });
@@ -161,10 +167,12 @@ export async function requireStepUp(g: Gw, code: string, purpose: string) {
     return idpFailure(g, e, "stepup");
   }
   if (r.status !== "ok") {
+    await record(bucket, false);
     await emitSoft(await g.to("audit"), { action: "auth.stepup_failure", outcome: "failure", details: { purpose } });
     throw new AppError(401, "invalid_code", "That authenticator code didn't match. Enter the newest code to confirm.");
   }
   const p = await verifyIssued(String(r.stepup_token), "stepup");
   if (p.sub !== g.session!.sub || p.purpose !== purpose) throw new AppError(401, "invalid_code", "Confirmation failed. Try again.");
+  await record(bucket, true);
   await emit(await g.to("audit"), { action: "auth.stepup", outcome: "success", details: { purpose, method: (p.amr as string[])?.includes("demo") ? "demo_code" : "totp" } }).catch(() => undefined);
 }
