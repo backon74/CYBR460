@@ -5,10 +5,11 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { LogOut, ShieldCheck, Clock3 } from "lucide-react";
 import { BrandMark } from "@/components/Brand";
-import { Avatar, DemoCodeCtx, ToastProvider } from "@/components/ui";
+import { Avatar, Button, DemoCodeCtx, ToastProvider } from "@/components/ui";
 import { NotificationCenter } from "@/components/notifications";
 import { UserCtx, type User } from "@/components/user";
 import { api } from "@/lib/api";
+import { clearDrafts } from "@/lib/drafts";
 import { ROLE_LABEL } from "@/lib/format";
 
 const NAV: Record<string, { href: string; label: string }[]> = {
@@ -39,14 +40,24 @@ function navFor(roles: string[]) {
   return items;
 }
 
+const WARN_AT = 120; // seconds left when the timeout warning opens
+
 function SessionClock({ exp }: { exp: number }) {
   // Starts empty and fills in after mount, so the server and browser render the same markup.
   const [left, setLeft] = useState<number | null>(null);
+  const warning = useRef<HTMLDialogElement>(null);
+  const warned = useRef(false);
   useEffect(() => {
     const tick = () => {
       const l = exp - Math.floor(Date.now() / 1000);
       setLeft(l);
       if (l <= 0) window.location.href = "/login?expired=1";
+      else if (l <= WARN_AT && !warned.current) {
+        warned.current = true;
+        // showModal() puts the warning in the top layer, above any dialog already open.
+        const d = warning.current;
+        if (d && !d.open) d.showModal();
+      }
     };
     tick();
     const t = setInterval(tick, 1000);
@@ -54,16 +65,37 @@ function SessionClock({ exp }: { exp: number }) {
   }, [exp]);
   const m = left === null ? 0 : Math.max(0, Math.floor(left / 60));
   const s = left === null ? 0 : Math.max(0, left % 60);
+  const time = left === null ? "--:--" : `${m}:${String(s).padStart(2, "0")}`;
   const warn = left !== null && left < 180;
   return (
-    <span
-      title="Sessions last 15 minutes (SR05). You'll be asked to sign in again when this reaches zero."
-      className={clsx("hidden h-9 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium tnum sm:inline-flex", warn ? "bg-amber-soft text-amber" : "frost text-ink-2")}
-    >
-      <Clock3 className="size-3.5" aria-hidden />
-      {left === null ? "--:--" : `${m}:${String(s).padStart(2, "0")}`}
-      <span className="sr-only">left in this session</span>
-    </span>
+    <>
+      <span
+        title="Sessions last 15 minutes (SR05). You'll be asked to sign in again when this reaches zero."
+        className={clsx("inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium tnum", warn ? "bg-amber-soft text-amber" : "frost text-ink-2")}
+      >
+        <Clock3 className="size-3.5" aria-hidden />
+        {time}
+        <span className="sr-only">left in this session</span>
+      </span>
+      <dialog
+        ref={warning}
+        role="alertdialog"
+        aria-labelledby="session-warning-title"
+        aria-describedby="session-warning-body"
+        className="m-auto w-[min(440px,calc(100vw-24px))] rounded-[26px] border-2 border-amber bg-[#fbfcfd] p-0 text-ink shadow-[0_40px_100px_-30px_rgb(20_33_43/0.45)]"
+      >
+        <div className="p-6 sm:p-7">
+          <p className="flex items-center gap-2 text-[13px] font-semibold text-amber"><Clock3 className="size-4" aria-hidden /> Session ending</p>
+          <h2 id="session-warning-title" className="mt-2 font-display text-[28px] leading-tight">Your session ends in <span className="tnum">{time}</span></h2>
+          <p id="session-warning-body" className="mt-3 text-[14px] leading-relaxed text-ink-2">
+            For security, sessions last 15 minutes. Send what you are writing now, or sign in again afterwards: an unsent question, reply or correction justification is kept in this browser tab and comes back when you reopen it.
+          </p>
+          <div className="mt-6 flex justify-end">
+            <Button tone="primary" autoFocus onClick={() => warning.current?.close()}>OK</Button>
+          </div>
+        </div>
+      </dialog>
+    </>
   );
 }
 
@@ -78,6 +110,7 @@ function UserMenu({ user }: { user: User }) {
   }, []);
   const signOut = async () => {
     setBusy(true);
+    clearDrafts();
     await api("/api/auth/logout", { method: "POST" }).catch(() => undefined);
     window.location.href = "/login";
   };
@@ -119,6 +152,8 @@ export function AppShell({ user, children }: { user: User; children: ReactNode }
   const items = navFor(user.roles);
   const role = primaryRole(user.roles);
   const [mark, chip] = ROLE_TITLE[role];
+  // Drafts saved by someone else who used this tab are never shown and are removed.
+  useEffect(() => clearDrafts(user.id), [user.id]);
   const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
   return (
     <UserCtx.Provider value={user}>

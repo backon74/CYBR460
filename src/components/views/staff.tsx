@@ -11,6 +11,7 @@ import { Avatar, Badge, Button, Card, CardHead, CodeInput, DemoCodeHint, Dialog,
 import { CorrectionSteps, PageHead } from "@/components/record";
 import { useLive } from "@/lib/live";
 import { Safe } from "@/components/Safe";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
 import { play } from "@/lib/sound";
 import type { AdvisingRow } from "./student";
 
@@ -102,6 +103,7 @@ export function AdvisorOverview() {
 }
 
 export function AdvisorInbox() {
+  const user = useUser();
   const adv = useApi<AdvisingRow[]>("/api/advising");
   useLive(["advising.new"], adv.reload);
   const [replying, setReplying] = useState<AdvisingRow | null>(null);
@@ -109,15 +111,19 @@ export function AdvisorInbox() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const toast = useToast();
-  // A draft belongs to one question only: start empty for each question and discard it on close.
-  const open = (a: AdvisingRow) => { if (a.id !== replying?.id) setText(""); setReplying(a); setErr(null); };
-  const close = () => { setReplying(null); setText(""); setErr(null); };
+  // A draft belongs to one question only. It is discarded on close and restored only for the same
+  // user and question (for example after a session timeout).
+  const draftId = (a: AdvisingRow) => `advising:${a.id}:reply`;
+  const open = (a: AdvisingRow) => { setText((loadDraft<{ text: string }>(user.id, draftId(a))?.text ?? "").slice(0, 1000)); setReplying(a); setErr(null); };
+  const close = () => { if (replying) clearDraft(user.id, draftId(replying)); setReplying(null); setText(""); setErr(null); };
+  const edit = (t: string) => { setText(t); if (replying) saveDraft(user.id, draftId(replying), { text: t }); };
   const send = async () => {
     if (!replying) return;
     setBusy(true);
     setErr(null);
     try {
       await api(`/api/advising/${replying.id}/respond`, { body: { response: text } });
+      clearDraft(user.id, draftId(replying));
       toast("moss", `Reply sent to ${replying.student_name}`);
       setReplying(null);
       setText("");
@@ -153,7 +159,7 @@ export function AdvisorInbox() {
       <Dialog open={!!replying} onClose={close} title={`Reply to ${replying?.student_name?.split(" ")[0] ?? ""}`}>
         <div className="space-y-4">
           <p className="rounded-2xl bg-ink/[0.035] p-3.5 text-[14px] text-ink-2">{replying?.message}</p>
-          <textarea rows={5} className={`${inputCls} h-auto py-3`} value={text} onChange={(e) => setText(e.target.value.slice(0, 1000))} aria-label="Reply" />
+          <textarea rows={5} className={`${inputCls} h-auto py-3`} value={text} onChange={(e) => edit(e.target.value.slice(0, 1000))} aria-label="Reply" />
           {err && <Notice tone="seal">{err}</Notice>}
           <div className="flex justify-end gap-2"><Button tone="ghost" onClick={close}>Cancel</Button><Button tone="primary" loading={busy} disabled={text.trim().length < 3} onClick={send}>Send reply</Button></div>
         </div>

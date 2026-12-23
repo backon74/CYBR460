@@ -5,6 +5,8 @@ import clsx from "clsx";
 import { Lock, Mail, Phone, PencilLine, ArrowRight, MessageSquarePlus, Check, Hourglass, X as XIcon } from "lucide-react";
 import { play } from "@/lib/sound";
 import { api, type ApiError } from "@/lib/api";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
+import { useUser } from "./user";
 import { dateTime, timeAgo } from "@/lib/format";
 import { Avatar, Badge, Button, Card, CardHead, Dialog, Empty, Field, GradeChip, Mono, Notice, inputCls, useToast } from "./ui";
 
@@ -250,13 +252,25 @@ export function CorrectionDialog({ target, studentName, onClose, onDone }: { tar
   const [err, setErr] = useState<ApiError | null>(null);
   const [done, setDone] = useState<{ from: string; to: string; course: string } | null>(null);
   const toast = useToast();
-  const reset = () => { setGrade(""); setWhy(""); setErr(null); setDone(null); };
+  const user = useUser();
+  // Unsent work is kept per advisor and per enrollment, so it can never show under another student.
+  const draftId = target ? `correction:${target.id}` : null;
+  useEffect(() => {
+    if (!target || !draftId) return;
+    const d = loadDraft<{ grade: string; why: string }>(user.id, draftId);
+    if (!d) return;
+    if (d.grade && GRADES.includes(d.grade) && d.grade !== target.grade) setGrade(d.grade);
+    if (d.why) setWhy(d.why.slice(0, 600));
+  }, [draftId, user.id]);
+  const edit = (g: string, w: string) => { setGrade(g); setWhy(w); if (draftId) saveDraft(user.id, draftId, { grade: g, why: w }); };
+  const reset = () => { if (draftId) clearDraft(user.id, draftId); setGrade(""); setWhy(""); setErr(null); setDone(null); };
   const submit = async () => {
     if (!target) return;
     setBusy(true);
     setErr(null);
     try {
       await api("/api/corrections", { body: { enrollmentId: target.id, expectedCurrentGrade: target.grade, proposedGrade: grade, justification: why } });
+      clearDraft(user.id, `correction:${target.id}`);
       setDone({ from: target.grade!, to: grade, course: target.title });
       play("success");
       toast("moss", "Correction sent to the registrar");
@@ -302,7 +316,7 @@ export function CorrectionDialog({ target, studentName, onClose, onDone }: { tar
                   key={g}
                   type="button"
                   disabled={g === target.grade}
-                  onClick={() => setGrade(g)}
+                  onClick={() => edit(g, why)}
                   className={clsx(
                     "h-10 rounded-xl border text-[14px] font-semibold tnum transition-colors disabled:opacity-30",
                     grade === g ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink/30",
@@ -314,7 +328,7 @@ export function CorrectionDialog({ target, studentName, onClose, onDone }: { tar
             </div>
           </Field>
           <Field label="Justification" hint={`${why.trim().length}/600. Explain the evidence; the registrar sees this.`} htmlFor="why">
-            <textarea id="why" value={why} onChange={(e) => setWhy(e.target.value.slice(0, 600))} rows={4} className={`${inputCls} h-auto py-3 leading-relaxed`} placeholder="For example: the lab 4 mark was graded but not added to the final total." />
+            <textarea id="why" value={why} onChange={(e) => edit(grade, e.target.value.slice(0, 600))} rows={4} className={`${inputCls} h-auto py-3 leading-relaxed`} placeholder="For example: the lab 4 mark was graded but not added to the final total." />
           </Field>
           {err && <Notice tone="seal">{err.message}{err.fields?.length ? ` (${err.fields.join(", ")})` : ""}</Notice>}
           <Notice>Advisors can&apos;t change grades directly. A registrar must approve this request, and you can&apos;t approve your own.</Notice>

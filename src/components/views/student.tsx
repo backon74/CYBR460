@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, CalendarClock, Hourglass, MessageSquarePlus, ShieldCheck } from "lucide-react";
 import { api, useApi, type ApiError } from "@/lib/api";
@@ -11,6 +11,7 @@ import { AcademicCalendar, DegreeProgress, ExamList, GraduationPlan, SummaryStri
 import { MEETINGS, todayISO } from "@/lib/catalog";
 import { useLive } from "@/lib/live";
 import { Safe } from "@/components/Safe";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
 
 export interface AdvisingRow { id: string; topic: string; message: string; status: string; response: string | null; created_at: string; responded_at: string | null; advisor_name?: string; student_name?: string; student_id: string }
 
@@ -20,11 +21,21 @@ export function AskDialog({ open, onClose, onDone }: { open: boolean; onClose: (
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const toast = useToast();
+  const user = useUser();
+  const draftId = "advising:new";
+  useEffect(() => {
+    if (!open) return;
+    const d = loadDraft<{ topic: string; message: string }>(user.id, draftId);
+    if (d) { setTopic((d.topic ?? "").slice(0, 80)); setMessage((d.message ?? "").slice(0, 1000)); }
+  }, [open, user.id]);
+  const edit = (t: string, m: string) => { setTopic(t); setMessage(m); saveDraft(user.id, draftId, { topic: t, message: m }); };
+  const cancel = () => { clearDraft(user.id, draftId); setTopic(""); setMessage(""); setErr(null); onClose(); };
   const send = async () => {
     setBusy(true);
     setErr(null);
     try {
       await api("/api/advising", { body: { topic, message } });
+      clearDraft(user.id, draftId);
       toast("moss", "Question sent to your advisor");
       setTopic("");
       setMessage("");
@@ -36,15 +47,15 @@ export function AskDialog({ open, onClose, onDone }: { open: boolean; onClose: (
     }
   };
   return (
-    <Dialog open={open} onClose={onClose} title="Ask your advisor">
+    <Dialog open={open} onClose={cancel} title="Ask your advisor">
       <div className="space-y-4">
-        <Field label="Topic" htmlFor="t"><input id="t" className={inputCls} value={topic} onChange={(e) => setTopic(e.target.value.slice(0, 80))} placeholder="Course load next term" /></Field>
+        <Field label="Topic" htmlFor="t"><input id="t" className={inputCls} value={topic} onChange={(e) => edit(e.target.value.slice(0, 80), message)} placeholder="Course load next term" /></Field>
         <Field label="Your question" hint="Plain text. Your advisor usually replies within two working days." htmlFor="m">
-          <textarea id="m" rows={5} className={`${inputCls} h-auto py-3 leading-relaxed`} value={message} onChange={(e) => setMessage(e.target.value.slice(0, 1000))} />
+          <textarea id="m" rows={5} className={`${inputCls} h-auto py-3 leading-relaxed`} value={message} onChange={(e) => edit(topic, e.target.value.slice(0, 1000))} />
         </Field>
         {err && <Notice tone="seal">{err}</Notice>}
         <div className="flex justify-end gap-2">
-          <Button tone="ghost" onClick={onClose}>Cancel</Button>
+          <Button tone="ghost" onClick={cancel}>Cancel</Button>
           <Button tone="primary" loading={busy} disabled={topic.trim().length < 3 || message.trim().length < 10} onClick={send}>Send question</Button>
         </div>
       </div>

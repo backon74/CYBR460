@@ -1,6 +1,7 @@
 "use client";
 import { ShieldCheck, LogOut } from "lucide-react";
 import { api, useApi } from "@/lib/api";
+import { clearDrafts } from "@/lib/drafts";
 import { dateTime, ROLE_LABEL, timeAgo } from "@/lib/format";
 import { Avatar, Badge, Button, Card, CardHead, Mono, Rows } from "@/components/ui";
 import { PageHead } from "@/components/record";
@@ -18,7 +19,7 @@ export default function Account() {
   const d = me.data;
   return (
     <>
-      <PageHead title="Account and security" sub="What SRAS knows about your sign-in." actions={<Button onClick={async () => { await api("/api/auth/logout", { method: "POST" }).catch(() => undefined); window.location.href = "/login"; }}><LogOut className="size-4" /> Sign out</Button>} />
+      <PageHead title="Account and security" sub="What SRAS knows about your sign-in." actions={<Button onClick={async () => { clearDrafts(); await api("/api/auth/logout", { method: "POST" }).catch(() => undefined); window.location.href = "/login"; }}><LogOut className="size-4" /> Sign out</Button>} />
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-5">
           {!d ? <Rows n={4} /> : (
